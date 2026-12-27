@@ -2,19 +2,12 @@
 @tailwind components;
 @tailwind utilities;
 
-@layer utilities {
-  .glass-panel {
-    background: rgba(17, 24, 39, 0.7);
-    backdrop-filter: blur(16px);
-    -webkit-backdrop-filter: blur(16px);
-  }
-  
-  .glow-emerald {
-    box-shadow: 0 0 20px -5px rgba(16, 185, 129, 0.3);
-  }
+html {
+  color-scheme: dark;
+  scrollbar-gutter: stable;
 }
 
-body {
-  background-color: #0B0F17;
-  color: #F3F4F6;
+/* No scrolling behind an open product sheet */
+html:has(dialog[open]) {
+  overflow: hidden;
 }

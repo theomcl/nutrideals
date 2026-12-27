@@ -1,16 +1,20 @@
 'use client';
 
 import React, { useEffect, useState, useMemo } from 'react';
-import { Search, Filter, Sparkles } from 'lucide-react';
+import { Search } from 'lucide-react';
 import { supabase, Product } from '../lib/supabase';
 import { Header } from '../components/Header';
-import { ProductTable } from '../components/ProductTable';
+import { ProductList } from '../components/ProductList';
+import { ProductSheet } from '../components/ProductSheet';
+import { Family, SortKey, groupProducts, sortFamilies } from '../lib/catalogue';
 
 export default function HomePage() {
   const [products, setProducts] = useState<Product[]>([]);
   const [isLoading, setIsLoading] = useState<boolean>(true);
   const [searchQuery, setSearchQuery] = useState<string>('');
   const [selectedBrand, setSelectedBrand] = useState<string>('Tous');
+  const [sort, setSort] = useState<SortKey>('price');
+  const [selected, setSelected] = useState<Family | null>(null);
 
   // Fetch data from Supabase with API fallback
   useEffect(() => {
@@ -53,114 +57,88 @@ export default function HomePage() {
     [products]
   );
 
-  // Filtered Products
-  const filteredProducts = useMemo(() => {
-    return products.filter((product) => {
-      // Brand filter
-      if (selectedBrand !== 'Tous' && product.brand.toLowerCase() !== selectedBrand.toLowerCase()) {
-        return false;
-      }
+  const families = useMemo(() => groupProducts(products), [products]);
 
-      // Search filter
-      if (searchQuery.trim()) {
-        const query = searchQuery.toLowerCase();
-        const matchesTitle = product.title.toLowerCase().includes(query);
-        const matchesBrand = product.brand.toLowerCase().includes(query);
-        return matchesTitle || matchesBrand;
-      }
-
-      return true;
-    });
-  }, [products, selectedBrand, searchQuery]);
-
-  // Calculated Metrics
-  const totalVariantsCount = useMemo(() => {
-    return products.reduce((acc, p) => acc + (p.product_variants?.length || 0), 0);
-  }, [products]);
-
-  const bestPriceKg = useMemo(() => {
-    const validPrices = products
-      .map((p) => p.min_price_per_kg)
-      .filter((p): p is number => p !== null && p !== undefined && p > 0);
-    return validPrices.length > 0 ? Math.min(...validPrices) : null;
-  }, [products]);
+  const visibleFamilies = useMemo(() => {
+    const query = searchQuery.trim().toLowerCase();
+    const matches = families.filter(
+      (family) =>
+        (selectedBrand === 'Tous' || family.brand === selectedBrand) &&
+        [family.brand, family.name, ...family.offers.map((offer) => offer.flavorLabel)].some((text) =>
+          text.toLowerCase().includes(query)
+        )
+    );
+    return sortFamilies(matches, sort);
+  }, [families, selectedBrand, searchQuery, sort]);
 
   return (
-    <div className="min-h-screen bg-[#0B0F17] text-gray-100 flex flex-col font-sans">
-      
-      {/* Header Bar */}
-      <Header
-        totalProducts={products.length}
-        totalVariants={totalVariantsCount}
-        bestPriceKg={bestPriceKg}
-      />
+    <div className="min-h-screen flex flex-col">
+      <Header />
 
-      {/* Main Content Area */}
-      <main className="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-8 space-y-8">
-        
-        {/* Search & Filter Controls Panel */}
-        <section className="glass-panel rounded-2xl p-6 border border-gray-800 space-y-6">
-          <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
-            
-            {/* Search Input */}
-            <div className="relative flex-1">
-              <div className="absolute inset-y-0 left-0 pl-3.5 flex items-center pointer-events-none">
-                <Search className="h-4 w-4 text-emerald-400" />
-              </div>
-              <input
-                type="text"
-                value={searchQuery}
-                onChange={(e) => setSearchQuery(e.target.value)}
-                placeholder="Rechercher une whey, isolat, ou marque (ex: Isolate, BioTech USA)..."
-                className="w-full pl-10 pr-4 py-3 bg-[#111827] border border-gray-800 rounded-xl text-sm text-gray-100 placeholder-gray-500 focus:outline-none focus:border-emerald-500 focus:ring-1 focus:ring-emerald-500 transition-colors"
-              />
-            </div>
-
-            {/* Quick Helper Badge */}
-            <div className="flex items-center space-x-2 text-xs text-gray-400 bg-gray-900/80 px-3 py-2 rounded-xl border border-gray-800">
-              <Sparkles className="w-4 h-4 text-emerald-400 flex-shrink-0" />
-              <span>{filteredProducts.length} offre(s) affichée(s)</span>
-            </div>
+      <main className="flex-1 max-w-5xl w-full mx-auto px-4 sm:px-6 py-4 sm:py-6 space-y-3 sm:space-y-4">
+        <div className="flex gap-2">
+          <div className="relative flex-1 min-w-0">
+            <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-gray-400" aria-hidden />
+            <input
+              type="search"
+              value={searchQuery}
+              onChange={(e) => setSearchQuery(e.target.value)}
+              aria-label="Rechercher une whey, une marque ou un goût"
+              placeholder="Whey, marque ou goût"
+              className="w-full pl-9 pr-3 py-2.5 bg-panel border border-line rounded-lg text-base sm:text-sm text-gray-100 placeholder-gray-400 focus:outline-none focus:border-emerald-500"
+            />
           </div>
+          <select
+            value={sort}
+            onChange={(e) => setSort(e.target.value as SortKey)}
+            aria-label="Trier par"
+            className="bg-panel border border-line rounded-lg px-3 py-2.5 text-base sm:text-sm text-gray-100 focus:outline-none focus:border-emerald-500"
+          >
+            <option value="price">Prix au kilo</option>
+            <option value="score">Score</option>
+          </select>
+        </div>
 
-          {/* Brand Filter Buttons */}
-          <div className="flex flex-wrap items-center gap-2 pt-2 border-t border-gray-800/80">
-            <div className="flex items-center space-x-1 text-xs text-gray-400 mr-2 font-medium">
-              <Filter className="w-3.5 h-3.5 text-emerald-400" />
-              <span>Marques :</span>
-            </div>
+        {/* One line on mobile, swipe to see the other brands */}
+        <div className="flex gap-2 overflow-x-auto sm:flex-wrap" role="group" aria-label="Filtrer par marque">
+          {brands.map((brand) => (
+            <button
+              key={brand}
+              onClick={() => setSelectedBrand(brand)}
+              aria-pressed={selectedBrand === brand}
+              className={`flex-shrink-0 rounded-lg border px-3 py-2 text-sm transition-colors ${
+                selectedBrand === brand
+                  ? 'border-emerald-500 bg-raised text-white'
+                  : 'border-line text-gray-300 hover:bg-raised'
+              }`}
+            >
+              {brand}
+            </button>
+          ))}
+        </div>
 
-            {brands.map((brand) => {
-              const isSelected = selectedBrand === brand;
-              return (
-                <button
-                  key={brand}
-                  onClick={() => setSelectedBrand(brand)}
-                  className={`px-3.5 py-1.5 rounded-xl text-xs font-semibold transition-all ${
-                    isSelected
-                      ? 'bg-gradient-to-r from-emerald-500 to-teal-500 text-slate-950 shadow-md shadow-emerald-500/20 font-bold'
-                      : 'bg-gray-800/80 hover:bg-gray-700 text-gray-300 border border-gray-700/80'
-                  }`}
-                >
-                  {brand}
-                </button>
-              );
-            })}
-          </div>
-        </section>
-
-        {/* Products Table Section */}
-        <section>
-          <ProductTable products={filteredProducts} isLoading={isLoading} />
-        </section>
-
+        {isLoading ? (
+          <ul className="rounded-xl border border-line bg-panel divide-y divide-line animate-pulse" aria-label="Chargement">
+            {Array.from({ length: 6 }).map((_, idx) => (
+              <li key={idx} className="h-20" />
+            ))}
+          </ul>
+        ) : visibleFamilies.length === 0 ? (
+          <p className="rounded-xl border border-line bg-panel py-12 px-4 text-center text-sm text-gray-300">
+            {products.length === 0
+              ? 'Le catalogue est indisponible pour le moment. Réessayez dans quelques minutes.'
+              : 'Aucune whey ne correspond à cette recherche.'}
+          </p>
+        ) : (
+          <ProductList families={visibleFamilies} onSelect={setSelected} />
+        )}
       </main>
 
-      {/* Footer */}
-      <footer className="border-t border-gray-800/80 bg-[#0A0D14] py-6 text-center text-xs text-gray-500">
-        <p>NutriDeals © 2026 - Comparateur intelligent automatisé de compléments alimentaires.</p>
-      </footer>
+      {selected && <ProductSheet key={selected.key} family={selected} onClose={() => setSelected(null)} />}
 
+      <footer className="border-t border-line py-5 px-4 text-center text-xs text-gray-400">
+        NutriDeals © 2026. Prix au kilo calculé sur les formats en stock jusqu&apos;à 4 kg.
+      </footer>
     </div>
   );
 }

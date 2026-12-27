@@ -6,7 +6,14 @@ module.exports = {
     './src/app/**/*.{js,ts,jsx,tsx,mdx}',
   ],
   theme: {
-    extend: {},
+    extend: {
+      colors: {
+        canvas: '#0B0F17',
+        panel: '#111827',
+        raised: '#1F2937',
+        line: '#374151',
+      },
+    },
   },
   plugins: [],
 }
