@@ -6,16 +6,6 @@ import { supabase, Product } from '../lib/supabase';
 import { Header } from '../components/Header';
 import { ProductTable } from '../components/ProductTable';
 
-const BRANDS = [
-  'Tous',
-  'Nutrimuscle',
-  'ESN',
-  'Prozis',
-  'Inshape Nutrition',
-  'BioTech USA',
-  'Nutrimea',
-];
-
 export default function HomePage() {
   const [products, setProducts] = useState<Product[]>([]);
   const [isLoading, setIsLoading] = useState<boolean>(true);
@@ -56,6 +46,12 @@ export default function HomePage() {
 
     loadData();
   }, []);
+
+  // Only brands that have products, so that no filter leads to an empty table
+  const brands = useMemo(
+    () => ['Tous', ...Array.from(new Set(products.map((p) => p.brand))).sort()],
+    [products]
+  );
 
   // Filtered Products
   const filteredProducts = useMemo(() => {
@@ -115,7 +111,7 @@ export default function HomePage() {
                 type="text"
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
-                placeholder="Rechercher une whey, isolat, ou marque (ex: Native, Nutrimuscle, Prozis)..."
+                placeholder="Rechercher une whey, isolat, ou marque (ex: Isolate, BioTech USA)..."
                 className="w-full pl-10 pr-4 py-3 bg-[#111827] border border-gray-800 rounded-xl text-sm text-gray-100 placeholder-gray-500 focus:outline-none focus:border-emerald-500 focus:ring-1 focus:ring-emerald-500 transition-colors"
               />
             </div>
@@ -134,7 +130,7 @@ export default function HomePage() {
               <span>Marques :</span>
             </div>
 
-            {BRANDS.map((brand) => {
+            {brands.map((brand) => {
               const isSelected = selectedBrand === brand;
               return (
                 <button

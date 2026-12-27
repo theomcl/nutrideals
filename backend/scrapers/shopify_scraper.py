@@ -43,6 +43,7 @@ class ShopifyScraper(BaseScraper):
     def fetch_data(self) -> List[dict]:
         """
         Fetch all products from Shopify endpoint using pagination and session headers.
+        Raises when a page cannot be read: a failure must not look like the end of the catalogue.
         """
         all_products = []
         page = 1
@@ -61,7 +62,8 @@ class ShopifyScraper(BaseScraper):
 
         while True:
             url = f"{self.base_url}/products.json?limit=50&page={page}"
-            products = []
+            products = None
+            error = None
             
             for attempt in range(4):
                 try:
@@ -70,15 +72,19 @@ class ShopifyScraper(BaseScraper):
                         data = response.json()
                         products = data.get("products", [])
                         break
-                    elif response.status_code == 429:
+                    error = f"HTTP {response.status_code}"
+                    if response.status_code == 429:
                         wait_sec = 2.0 * (attempt + 1)
                         print(f"[{self.brand_name}] Rate limit 429 touché. Attente de {wait_sec:.1f}s (essai {attempt+1}/4)...")
                         time.sleep(wait_sec)
                     else:
-                        print(f"[{self.brand_name}] Code HTTP {response.status_code} sur {url}")
                         break
                 except Exception as e:
+                    error = e
                     time.sleep(1.0)
+
+            if products is None:
+                raise RuntimeError(f"{url} illisible ({error})")
 
             if not products:
                 break

@@ -50,6 +50,16 @@ ALTER TABLE products ADD COLUMN IF NOT EXISTS has_aminogram BOOLEAN DEFAULT FALS
 ALTER TABLE products ADD COLUMN IF NOT EXISTS leucine_per_100g NUMERIC(5, 2);
 ALTER TABLE products ADD COLUMN IF NOT EXISTS protein_score NUMERIC(4, 1);
 
+-- One price per variant and per day, kept when the product leaves the catalogue
+CREATE TABLE IF NOT EXISTS price_history (
+    variant_url TEXT NOT NULL,
+    day DATE NOT NULL,
+    price NUMERIC(10, 2) NOT NULL,
+    PRIMARY KEY (variant_url, day)
+);
+-- Supabase exposes every public table without RLS to the anonymous key
+ALTER TABLE price_history ENABLE ROW LEVEL SECURITY;
+
 -- 4. Create Performance Indexes
 CREATE INDEX IF NOT EXISTS idx_products_brand ON products(brand);
 CREATE INDEX IF NOT EXISTS idx_products_category ON products(category);

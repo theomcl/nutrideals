@@ -6,11 +6,12 @@ displays clean summary, and persists validated dataset into Supabase.
 
 import sys
 import time
+from collections import Counter
 from typing import List, Dict, Any
 from scrapers.base_scraper import ScrapedProduct
 from scrapers.shopify_scraper import ShopifyScraper, SHOPIFY_BRANDS
 from scrapers.custom_scraper import ProzisScraper
-from core.database import init_db, SessionLocal, save_scraped_products, clear_products
+from core.database import init_db, SessionLocal, save_scraped_products
 
 
 class NutriDealsPipeline:
@@ -21,10 +22,12 @@ class NutriDealsPipeline:
 
     def __init__(self):
         self.products: List[ScrapedProduct] = []
+        self.alerts: List[str] = []
 
-    def run(self, save_to_db: bool = True, purge_old: bool = True) -> List[ScrapedProduct]:
+    def run(self, save_to_db: bool = True) -> List[ScrapedProduct]:
         """
-        Executes full scraping pipeline.
+        Executes full scraping pipeline. A database error is raised, a brand that
+        collapsed ends up in self.alerts.
         """
         start_time = time.time()
         print("=" * 70)
@@ -57,21 +60,19 @@ class NutriDealsPipeline:
 
         self.display_summary()
 
+        # Brands that were already at zero raise no alert below, so say it on every run
+        found = Counter(p.brand for p in self.products)
+        brands = [brand["name"] for brand in SHOPIFY_BRANDS] + ["Prozis"]
+        for brand in brands:
+            if not found[brand]:
+                print(f"::warning::{brand} : aucun produit collecté")
+
         # 3. Persist into Supabase
-        if save_to_db and self.products:
+        if save_to_db:
             print("\n--- Phase 3: Persisting Data to Supabase PostgreSQL ---")
-            try:
-                init_db()
-                session = SessionLocal()
-
-                if purge_old:
-                    clear_products(session)
-
-                prod_count, var_count = save_scraped_products(session, self.products)
-                session.close()
-                print(f"[Supabase Ingestion] Successfully saved {prod_count} clean whey products and {var_count} variants!")
-            except Exception as e:
-                print(f"[Supabase Ingestion] Failed to save products to database: {e}")
+            init_db()
+            with SessionLocal() as session:
+                self.alerts = save_scraped_products(session, self.products, brands)
 
         return self.products
 
@@ -131,4 +132,8 @@ class NutriDealsPipeline:
 
 if __name__ == "__main__":
     pipeline = NutriDealsPipeline()
-    results = pipeline.run(save_to_db=True, purge_old=True)
+    pipeline.run()
+    for alert in pipeline.alerts:
+        print(f"::error::{alert}")
+    # A red job is what makes GitHub send an email
+    sys.exit(1 if pipeline.alerts else 0)

@@ -4,13 +4,15 @@ SQLAlchemy ORM models, database connection pool, and robust upsert functions for
 """
 
 import uuid
-from datetime import datetime
-from typing import List, Tuple, Optional
+from collections import Counter
+from datetime import date, datetime, timedelta
+from typing import List
 from sqlalchemy import (
     create_engine,
     Column,
     String,
     Boolean,
+    Date,
     DateTime,
     ForeignKey,
     Numeric,
@@ -36,6 +38,9 @@ engine = create_engine(
     pool_pre_ping=True,
     pool_recycle=300
 )
+
+# How long a brand that stops answering keeps its last known products
+STALE_AFTER = timedelta(days=7)
 
 SessionLocal = sessionmaker(autocommit=False, autoflush=False, bind=engine)
 Base = declarative_base()
@@ -93,6 +98,18 @@ class ProductVariantDB(Base):
     )
 
 
+class PriceHistoryDB(Base):
+    """
+    One price per variant and per day. Keyed by the variant URL, without foreign key,
+    so the history survives when a product leaves the catalogue and comes back.
+    """
+    __tablename__ = "price_history"
+
+    variant_url = Column(String, primary_key=True)
+    day = Column(Date, primary_key=True)
+    price = Column(Numeric(10, 2), nullable=False)
+
+
 def init_db():
     """
     Initializes database tables in Supabase PostgreSQL if they do not exist.
@@ -106,33 +123,24 @@ def init_db():
         conn.execute(text("ALTER TABLE products ADD COLUMN IF NOT EXISTS has_aminogram BOOLEAN DEFAULT FALSE;"))
         conn.execute(text("ALTER TABLE products ADD COLUMN IF NOT EXISTS leucine_per_100g NUMERIC(5, 2);"))
         conn.execute(text("ALTER TABLE products ADD COLUMN IF NOT EXISTS protein_score NUMERIC(4, 1);"))
+        # Supabase exposes every public table without RLS to the anonymous key
+        conn.execute(text("ALTER TABLE price_history ENABLE ROW LEVEL SECURITY;"))
         conn.commit()
     print("[Database] Schema tables initialized successfully.")
 
 
-def clear_products(session: Session, category: Optional[str] = None):
+def save_scraped_products(session: Session, scraped_products: List[ScrapedProduct], brands: List[str]) -> List[str]:
     """
-    Clears products from Supabase database using TRUNCATE TABLE products CASCADE;.
+    Brings the catalogue in line with the scrape, in a single transaction: if anything
+    fails, the previous catalogue stays as it was.
+    A brand that lost more than half of its products is treated as a failed scrape: its
+    missing products are kept until STALE_AFTER. Returns one alert per such brand.
     """
-    print("[Database] Executing TRUNCATE TABLE products CASCADE; in Supabase...")
-    session.execute(text("TRUNCATE TABLE products CASCADE;"))
-    session.commit()
-    print("[Database] Database truncate complete.")
-
-
-def save_scraped_products(session: Session, scraped_products: List[ScrapedProduct]) -> Tuple[int, int]:
-    """
-    Persists scraped product models into Supabase PostgreSQL.
-    Uses UPSERT logic based on product URL and variant title to prevent duplicate errors.
-    Returns (saved_products_count, saved_variants_count).
-    """
-    if not scraped_products:
-        return 0, 0
-
-    saved_products_count = 0
-    saved_variants_count = 0
+    alerts = []
 
     try:
+        before = Counter(brand for (brand,) in session.query(ProductDB.brand))
+
         for sp in scraped_products:
             # Check if product exists by URL
             existing_prod = session.query(ProductDB).filter(ProductDB.url == sp.url).first()
@@ -168,7 +176,6 @@ def save_scraped_products(session: Session, scraped_products: List[ScrapedProduc
                 )
                 session.add(prod_obj)
                 session.flush()  # Generate prod_obj.id
-                saved_products_count += 1
 
             # Sync Variants
             existing_variants = {v.title: v for v in prod_obj.variants}
@@ -203,11 +210,32 @@ def save_scraped_products(session: Session, scraped_products: List[ScrapedProduc
                         url=v.url,
                     )
                     session.add(var_obj)
-                    saved_variants_count += 1
+
+            for title in existing_variants.keys() - {v.title for v in sp.variants}:
+                session.delete(existing_variants[title])
+
+        # Remove what the shops no longer sell
+        found = Counter(sp.brand for sp in scraped_products)
+        seen_urls = [sp.url for sp in scraped_products]
+        for brand in brands:
+            gone = session.query(ProductDB).filter(ProductDB.brand == brand, ProductDB.url.notin_(seen_urls))
+            if found[brand] < before[brand] / 2:
+                alerts.append(f"{brand} : {found[brand]} produit(s) trouvé(s), {before[brand]} en base")
+                gone = gone.filter(ProductDB.updated_at < datetime.utcnow() - STALE_AFTER)
+            for product in gone:
+                session.delete(product)
+
+        # A second run on the same day replaces the prices of the first one
+        prices = {v.url: v.price for sp in scraped_products for v in sp.variants if v.url and v.price > 0}
+        today = date.today()
+        session.query(PriceHistoryDB).filter(
+            PriceHistoryDB.day == today, PriceHistoryDB.variant_url.in_(prices)
+        ).delete(synchronize_session=False)
+        session.add_all(PriceHistoryDB(variant_url=url, day=today, price=price) for url, price in prices.items())
 
         session.commit()
-        print(f"[Database] Successfully persisted {len(scraped_products)} products into Supabase.")
-        return len(scraped_products), saved_variants_count
+        print(f"[Database] Saved {len(scraped_products)} products and {len(prices)} prices of the day.")
+        return alerts
 
     except Exception as e:
         session.rollback()
