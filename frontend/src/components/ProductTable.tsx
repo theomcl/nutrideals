@@ -1,7 +1,7 @@
 'use client';
 
 import React, { useState } from 'react';
-import { ExternalLink, Layers, ArrowUpDown, CheckCircle2, PackageCheck, Flame, Award, Zap, ShieldCheck, Factory } from 'lucide-react';
+import { ExternalLink, Layers, ArrowUpDown, CheckCircle2, PackageCheck, Flame, Award } from 'lucide-react';
 import { Product } from '../lib/supabase';
 import { VariantModal } from './VariantModal';
 
@@ -10,7 +10,7 @@ interface ProductTableProps {
   isLoading: boolean;
 }
 
-type SortField = 'price_per_kg' | 'protein_score' | 'manufacturing_score' | 'health_score' | 'eco_score';
+type SortField = 'price_per_kg' | 'protein_score';
 
 export const ProductTable: React.FC<ProductTableProps> = ({ products, isLoading }) => {
   const [selectedProduct, setSelectedProduct] = useState<Product | null>(null);
@@ -22,18 +22,6 @@ export const ProductTable: React.FC<ProductTableProps> = ({ products, isLoading 
     if (sortField === 'protein_score') {
       const scoreA = a.protein_score ?? 0;
       const scoreB = b.protein_score ?? 0;
-      return sortAscending ? scoreA - scoreB : scoreB - scoreA;
-    } else if (sortField === 'manufacturing_score') {
-      const scoreA = a.manufacturing_score ?? 0;
-      const scoreB = b.manufacturing_score ?? 0;
-      return sortAscending ? scoreA - scoreB : scoreB - scoreA;
-    } else if (sortField === 'health_score') {
-      const scoreA = a.health_score ?? 0;
-      const scoreB = b.health_score ?? 0;
-      return sortAscending ? scoreA - scoreB : scoreB - scoreA;
-    } else if (sortField === 'eco_score') {
-      const scoreA = a.eco_score ?? 0;
-      const scoreB = b.eco_score ?? 0;
       return sortAscending ? scoreA - scoreB : scoreB - scoreA;
     } else {
       const valA = a.min_price_per_kg ?? 9999;
@@ -89,42 +77,6 @@ export const ProductTable: React.FC<ProductTableProps> = ({ products, isLoading 
               <Award className="w-3.5 h-3.5 text-amber-400" />
               <span>Score Protéique {sortField === 'protein_score' ? (sortAscending ? '(Croissant)' : '(Décroissant)') : ''}</span>
             </button>
-
-            <button
-              onClick={() => toggleSort('manufacturing_score')}
-              className={`flex items-center space-x-1.5 text-xs font-semibold px-3 py-1.5 rounded-lg border transition-colors ${
-                sortField === 'manufacturing_score'
-                  ? 'bg-indigo-950/80 text-indigo-300 border-indigo-500/50 shadow-sm shadow-indigo-500/20'
-                  : 'bg-gray-800 hover:bg-gray-700 text-gray-300 border-gray-700'
-              }`}
-            >
-              <ShieldCheck className="w-3.5 h-3.5 text-indigo-400" />
-              <span>Score Fabrication {sortField === 'manufacturing_score' ? (sortAscending ? '(Croissant)' : '(Décroissant)') : ''}</span>
-            </button>
-
-            <button
-              onClick={() => toggleSort('health_score')}
-              className={`flex items-center space-x-1.5 text-xs font-semibold px-3 py-1.5 rounded-lg border transition-colors ${
-                sortField === 'health_score'
-                  ? 'bg-lime-950/80 text-lime-300 border-lime-500/50 shadow-sm shadow-lime-500/20'
-                  : 'bg-gray-800 hover:bg-gray-700 text-gray-300 border-gray-700'
-              }`}
-            >
-              <Zap className="w-3.5 h-3.5 text-lime-400" />
-              <span>Score Santé {sortField === 'health_score' ? (sortAscending ? '(Croissant)' : '(Décroissant)') : ''}</span>
-            </button>
-
-            <button
-              onClick={() => toggleSort('eco_score')}
-              className={`flex items-center space-x-1.5 text-xs font-semibold px-3 py-1.5 rounded-lg border transition-colors ${
-                sortField === 'eco_score'
-                  ? 'bg-teal-950/80 text-teal-300 border-teal-500/50 shadow-sm shadow-teal-500/20'
-                  : 'bg-gray-800 hover:bg-gray-700 text-gray-300 border-gray-700'
-              }`}
-            >
-              <Factory className="w-3.5 h-3.5 text-teal-400" />
-              <span>Éco-Score {sortField === 'eco_score' ? (sortAscending ? '(Croissant)' : '(Décroissant)') : ''}</span>
-            </button>
           </div>
         </div>
 
@@ -135,9 +87,6 @@ export const ProductTable: React.FC<ProductTableProps> = ({ products, isLoading 
               <tr className="border-b border-gray-800 bg-[#0F1623] text-xs font-semibold text-gray-400 uppercase tracking-wider">
                 <th scope="col" className="py-4 px-5">Produit & Marque</th>
                 <th scope="col" className="py-4 px-3 text-center">Score Protéique</th>
-                <th scope="col" className="py-4 px-3 text-center">Score Fabrication</th>
-                <th scope="col" className="py-4 px-3 text-center">Score Santé</th>
-                <th scope="col" className="py-4 px-3 text-center">Éco-Score</th>
                 <th scope="col" className="py-4 px-4 text-right">MIN PRIX / KG</th>
                 <th scope="col" className="py-4 px-4 text-center">Variantes</th>
               </tr>
@@ -157,8 +106,6 @@ export const ProductTable: React.FC<ProductTableProps> = ({ products, isLoading 
                       </div>
                     </td>
                     <td className="py-4 px-6 text-center"><div className="w-16 h-6 bg-gray-800 rounded mx-auto"></div></td>
-                    <td className="py-4 px-6 text-center"><div className="w-16 h-6 bg-gray-800 rounded mx-auto"></div></td>
-                    <td className="py-4 px-6 text-center"><div className="w-14 h-5 bg-gray-800 rounded mx-auto"></div></td>
                     <td className="py-4 px-6 text-right"><div className="w-20 h-6 bg-gray-800 rounded ml-auto"></div></td>
                     <td className="py-4 px-6 text-center"><div className="w-16 h-5 bg-gray-800 rounded mx-auto"></div></td>
                   </tr>
@@ -166,7 +113,7 @@ export const ProductTable: React.FC<ProductTableProps> = ({ products, isLoading 
               ) : sortedProducts.length === 0 ? (
                 // Empty State
                 <tr>
-                  <td colSpan={7} className="py-12 text-center text-gray-400">
+                  <td colSpan={4} className="py-12 text-center text-gray-400">
                     <p className="text-base font-semibold text-gray-300">Aucun produit ne correspond à votre recherche.</p>
                     <p className="text-xs text-gray-500 mt-1">Essayez de modifier les filtres de recherche ou de marque.</p>
                   </td>
@@ -197,39 +144,6 @@ export const ProductTable: React.FC<ProductTableProps> = ({ products, isLoading 
                     pScoreBadgeClass = 'bg-blue-950/60 text-blue-300 border-blue-800/60';
                   } else {
                     pScoreBadgeClass = 'bg-amber-950/60 text-amber-300 border-amber-800/60';
-                  }
-
-                  // Manufacturing Score styling
-                  const mScore = product.manufacturing_score ?? 7.0;
-                  let mScoreBadgeClass = 'bg-indigo-500/20 text-indigo-300 border-indigo-500/40';
-                  if (mScore >= 8.0) {
-                    mScoreBadgeClass = 'bg-gradient-to-r from-indigo-500/20 to-blue-500/20 text-indigo-300 border-indigo-400/50';
-                  } else if (mScore >= 6.5) {
-                    mScoreBadgeClass = 'bg-blue-950/60 text-blue-300 border-blue-800/60';
-                  } else {
-                    mScoreBadgeClass = 'bg-slate-800 text-slate-300 border-slate-700';
-                  }
-
-                  // Health Score styling
-                  const hScore = product.health_score ?? 6.0;
-                  let hScoreBadgeClass = 'bg-lime-500/20 text-lime-300 border-lime-500/40';
-                  if (hScore >= 8.5) {
-                    hScoreBadgeClass = 'bg-gradient-to-r from-lime-500/20 to-emerald-500/20 text-lime-300 border-lime-400/50 shadow-sm shadow-lime-500/20';
-                  } else if (hScore >= 6.0) {
-                    hScoreBadgeClass = 'bg-lime-950/60 text-lime-300 border-lime-800/60';
-                  } else {
-                    hScoreBadgeClass = 'bg-amber-950/60 text-amber-400 border-amber-800/60';
-                  }
-
-                  // Eco Score styling
-                  const eScore = product.eco_score ?? 6.0;
-                  let eScoreBadgeClass = 'bg-teal-500/20 text-teal-300 border-teal-500/40';
-                  if (eScore >= 8.5) {
-                    eScoreBadgeClass = 'bg-gradient-to-r from-teal-500/20 to-emerald-500/20 text-teal-300 border-teal-400/50 shadow-sm shadow-teal-500/20';
-                  } else if (eScore >= 6.5) {
-                    eScoreBadgeClass = 'bg-teal-950/60 text-teal-300 border-teal-800/60';
-                  } else {
-                    eScoreBadgeClass = 'bg-slate-800 text-slate-300 border-slate-700';
                   }
 
                   return (
@@ -294,42 +208,6 @@ export const ProductTable: React.FC<ProductTableProps> = ({ products, isLoading 
                         >
                           <Award className="w-3.5 h-3.5 text-amber-400" />
                           <span>{pScore.toFixed(1)}</span>
-                        </button>
-                      </td>
-
-                      {/* Score de Fabrication */}
-                      <td className="py-4 px-3 text-center">
-                        <button
-                          onClick={() => setSelectedProduct(product)}
-                          className={`inline-flex items-center space-x-1.5 px-2.5 py-1 rounded-xl text-xs font-black border transition-transform hover:scale-105 ${mScoreBadgeClass}`}
-                          title="Cliquez pour voir l'analyse complète de fabrication et d'intégrité"
-                        >
-                          <ShieldCheck className="w-3.5 h-3.5 text-indigo-400" />
-                          <span>{mScore.toFixed(1)}</span>
-                        </button>
-                      </td>
-
-                      {/* Score Santé */}
-                      <td className="py-4 px-3 text-center">
-                        <button
-                          onClick={() => setSelectedProduct(product)}
-                          className={`inline-flex items-center space-x-1.5 px-2.5 py-1 rounded-xl text-xs font-black border transition-transform hover:scale-105 ${hScoreBadgeClass}`}
-                          title="Cliquez pour voir la composition (édulcorants, additifs, clean label)"
-                        >
-                          <Zap className="w-3.5 h-3.5 text-lime-400" />
-                          <span>{hScore.toFixed(1)}</span>
-                        </button>
-                      </td>
-
-                      {/* Éco-Score */}
-                      <td className="py-4 px-3 text-center">
-                        <button
-                          onClick={() => setSelectedProduct(product)}
-                          className={`inline-flex items-center space-x-1.5 px-2.5 py-1 rounded-xl text-xs font-black border transition-transform hover:scale-105 ${eScoreBadgeClass}`}
-                          title="Cliquez pour voir l'empreinte écologique (packaging, cuillère, origine)"
-                        >
-                          <Factory className="w-3.5 h-3.5 text-teal-400" />
-                          <span>{eScore.toFixed(1)}</span>
                         </button>
                       </td>
 

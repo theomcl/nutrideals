@@ -34,7 +34,7 @@ export const Header: React.FC<HeaderProps> = ({
                 </span>
               </div>
               <p className="text-xs text-gray-400 font-medium">
-                Comparateur de Whey & Score Protéique en temps réel
+                Comparateur de Whey & Score Protéique, prix relevés chaque jour
               </p>
             </div>
           </div>

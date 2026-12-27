@@ -6,19 +6,13 @@ stock availability, compare_at_price (real promo) extraction, and French store l
 
 import time
 import requests
-from typing import List, Optional
+from typing import Dict, List, Optional
 from .base_scraper import BaseScraper, ScrapedProduct, ProductVariant
 
 try:
     from core.protein_scorer import extract_or_estimate_protein_metrics
-    from core.manufacturing_scorer import extract_or_estimate_manufacturing_metrics
-    from core.health_scorer import extract_or_estimate_health_metrics, extract_or_estimate_variant_health_metrics
-    from core.eco_scorer import extract_or_estimate_eco_metrics
 except ImportError:
     from backend.core.protein_scorer import extract_or_estimate_protein_metrics
-    from backend.core.manufacturing_scorer import extract_or_estimate_manufacturing_metrics
-    from backend.core.health_scorer import extract_or_estimate_health_metrics, extract_or_estimate_variant_health_metrics
-    from backend.core.eco_scorer import extract_or_estimate_eco_metrics
 
 
 SHOPIFY_BRANDS = [
@@ -44,6 +38,7 @@ class ShopifyScraper(BaseScraper):
     def __init__(self, brand_name: str, base_url: str, product_url_prefix: Optional[str] = None):
         super().__init__(brand_name=brand_name, base_url=base_url)
         self.product_url_prefix = product_url_prefix or f"{self.base_url}/products/"
+        self.session = requests.Session()
 
     def fetch_data(self) -> List[dict]:
         """
@@ -52,7 +47,7 @@ class ShopifyScraper(BaseScraper):
         all_products = []
         page = 1
         
-        session = requests.Session()
+        session = self.session
         session.headers.update({
             "User-Agent": (
                 "Mozilla/5.0 (Windows NT 10.0; Win64; x64) "
@@ -97,6 +92,28 @@ class ShopifyScraper(BaseScraper):
 
         return all_products
 
+    def fetch_net_weights(self, handle: str) -> Dict[str, float]:
+        """
+        Reads the net weight behind the shop's official unit price, by variant id.
+        products.json does not carry it, the product's own .js page does.
+        """
+        time.sleep(0.5)
+        try:
+            response = self.session.get(f"{self.base_url}/products/{handle}.js", timeout=15)
+            response.raise_for_status()
+            variants = response.json().get("variants", [])
+        except (requests.RequestException, ValueError) as e:
+            print(f"[{self.brand_name}] Poids net indisponible pour {handle} : {e}")
+            return {}
+
+        weights = {}
+        for var in variants:
+            measure = var.get("unit_price_measurement") or {}
+            weight = self.parse_weight_in_kg(f"{measure.get('quantity_value')} {measure.get('quantity_unit')}")
+            if weight:
+                weights[str(var.get("id"))] = weight
+        return weights
+
     def parse_products(self, raw_items: List[dict]) -> List[ScrapedProduct]:
         """
         Parses Shopify raw products array into ScrapedProduct objects,
@@ -115,7 +132,7 @@ class ShopifyScraper(BaseScraper):
                 continue
 
             # Apply strict Whey validation & Blacklist
-            if not self.is_valid_whey_product(title, description=body_html, tags=tags):
+            if not self.is_valid_whey_product(title, product_type=item.get("product_type") or "", tags=tags):
                 continue
 
             # Generate French localized product URL
@@ -127,22 +144,15 @@ class ShopifyScraper(BaseScraper):
 
             category = "whey"
 
-            # Extract parent health metrics for variant fallback
-            health_metrics = extract_or_estimate_health_metrics(
-                title=title,
-                description=body_html,
-                brand=self.brand_name
-            )
-
             raw_variants = item.get("variants", [])
             variants: List[ProductVariant] = []
+            net_weights: Optional[Dict[str, float]] = None  # fetched only when titles give no weight
 
             for var in raw_variants:
                 var_id = str(var.get("id"))
                 var_title = var.get("title", "Default").strip()
                 
-                # Reject if variant title itself contains blacklisted term
-                if self.is_blacklisted(var_title):
+                if self.LIQUID_PATTERN.search(var_title):
                     continue
 
                 # Extract Price
@@ -162,16 +172,12 @@ class ShopifyScraper(BaseScraper):
                     except (ValueError, TypeError):
                         pass
 
-                # Extract Weight in KG
-                weight_kg = None
-                grams = var.get("grams")
-                if grams and float(grams) > 0:
-                    weight_kg = round(float(grams) / 1000.0, 3)
-                
+                # Net weight in KG. Never use "grams": it is the shipping weight, packaging included.
+                weight_kg = self.parse_weight_in_kg(var_title) or self.parse_weight_in_kg(title)
                 if not weight_kg:
-                    weight_kg = self.parse_weight_in_kg(var_title)
-                if not weight_kg:
-                    weight_kg = self.parse_weight_in_kg(title)
+                    if net_weights is None:
+                        net_weights = self.fetch_net_weights(handle)
+                    weight_kg = net_weights.get(var_id)
 
                 # Filter out small samples or 0-weight items (require weight >= 0.35kg if weight is parsed)
                 if weight_kg and weight_kg < self.MIN_WEIGHT_KG:
@@ -181,13 +187,6 @@ class ShopifyScraper(BaseScraper):
                 sku = var.get("sku")
                 available = bool(var.get("available", True))
                 var_url = f"{product_url}?variant={var_id}" if var_id else product_url
-
-                # Compute variant health metrics (Nature/Unflavored gets 10.0/10)
-                v_health = extract_or_estimate_variant_health_metrics(
-                    variant_title=var_title,
-                    parent_health_metrics=health_metrics,
-                    brand=self.brand_name
-                )
 
                 variants.append(
                     ProductVariant(
@@ -201,29 +200,12 @@ class ShopifyScraper(BaseScraper):
                         sku=sku,
                         available=available,
                         url=var_url,
-                        sweeteners=v_health.get("sweeteners", []),
-                        additives_count=v_health.get("additives_count", 0),
-                        health_score=v_health.get("health_score", 6.0)
                     )
                 )
 
             if variants:
                 # Extract & calculate Protein Score metrics
                 protein_metrics = extract_or_estimate_protein_metrics(
-                    title=title,
-                    description=body_html,
-                    brand=self.brand_name
-                )
-
-                # Extract & calculate Manufacturing Score metrics
-                mfg_metrics = extract_or_estimate_manufacturing_metrics(
-                    title=title,
-                    description=body_html,
-                    brand=self.brand_name
-                )
-
-                # Extract & calculate Eco Score metrics
-                eco_metrics = extract_or_estimate_eco_metrics(
                     title=title,
                     description=body_html,
                     brand=self.brand_name
@@ -241,23 +223,6 @@ class ShopifyScraper(BaseScraper):
                         has_aminogram=protein_metrics["has_aminogram"],
                         leucine_per_100g=protein_metrics["leucine_per_100g"],
                         protein_score=protein_metrics["protein_score"],
-                        whey_type=mfg_metrics["whey_type"],
-                        is_grass_fed=mfg_metrics["is_grass_fed"],
-                        origin_country=mfg_metrics["origin_country"],
-                        extraction_process=mfg_metrics["extraction_process"],
-                        chemical_free=mfg_metrics["chemical_free"],
-                        certifications=mfg_metrics["certifications"],
-                        has_coa=mfg_metrics["has_coa"],
-                        third_party_testing=mfg_metrics["third_party_testing"],
-                        manufacturing_score=mfg_metrics["manufacturing_score"],
-                        sweeteners=health_metrics["sweeteners"],
-                        additives_count=health_metrics["additives_count"],
-                        is_clean_label=health_metrics["is_clean_label"],
-                        health_score=health_metrics["health_score"],
-                        packaging_type=eco_metrics["packaging_type"],
-                        has_plastic_scoop=eco_metrics["has_plastic_scoop"],
-                        supply_chain_transparency=eco_metrics["supply_chain_transparency"],
-                        eco_score=eco_metrics["eco_score"],
                     )
                 )
 

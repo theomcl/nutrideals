@@ -1,6 +1,9 @@
 import { NextResponse } from 'next/server';
 import { Pool } from 'pg';
 
+// Without this, Next freezes the response at build time and prices never change
+export const dynamic = 'force-dynamic';
+
 const connectionString = process.env.DATABASE_URL;
 
 export async function GET() {
@@ -28,23 +31,6 @@ export async function GET() {
         p.has_aminogram,
         p.leucine_per_100g::float as leucine_per_100g,
         p.protein_score::float as protein_score,
-        p.whey_type,
-        p.is_grass_fed,
-        p.origin_country,
-        p.extraction_process,
-        p.chemical_free,
-        p.certifications,
-        p.has_coa,
-        p.third_party_testing,
-        p.manufacturing_score::float as manufacturing_score,
-        p.sweeteners,
-        p.additives_count,
-        p.is_clean_label,
-        p.health_score::float as health_score,
-        p.packaging_type,
-        p.has_plastic_scoop,
-        p.supply_chain_transparency,
-        p.eco_score::float as eco_score,
         p.created_at,
         p.updated_at,
         COALESCE(
@@ -61,10 +47,7 @@ export async function GET() {
               'price_per_kg', v.price_per_kg::float,
               'sku', v.sku,
               'available', v.available,
-              'url', v.url,
-              'sweeteners', v.sweeteners,
-              'additives_count', v.additives_count,
-              'health_score', v.health_score::float
+              'url', v.url
             )
           ) FILTER (WHERE v.id IS NOT NULL), '[]'
         ) as product_variants
@@ -76,11 +59,12 @@ export async function GET() {
     `;
 
     const result = await pool.query(query);
-    await pool.end();
 
     return NextResponse.json({ success: true, count: result.rowCount, data: result.rows });
   } catch (error: any) {
     console.error('[API Products Error]:', error);
     return NextResponse.json({ success: false, error: error.message }, { status: 500 });
+  } finally {
+    await pool.end();
   }
 }

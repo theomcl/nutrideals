@@ -18,9 +18,6 @@ export interface ProductVariant {
   sku?: string;
   available: boolean;
   url?: string;
-  sweeteners?: string[];
-  additives_count?: number;
-  health_score?: number;
 }
 
 export interface Product {
@@ -36,23 +33,6 @@ export interface Product {
   has_aminogram?: boolean;
   leucine_per_100g?: number;
   protein_score?: number;
-  whey_type?: string;
-  is_grass_fed?: boolean;
-  origin_country?: string;
-  extraction_process?: string;
-  chemical_free?: boolean;
-  certifications?: string[];
-  has_coa?: boolean;
-  third_party_testing?: boolean;
-  manufacturing_score?: number;
-  sweeteners?: string[];
-  additives_count?: number;
-  is_clean_label?: boolean;
-  health_score?: number;
-  packaging_type?: string;
-  has_plastic_scoop?: boolean;
-  supply_chain_transparency?: string;
-  eco_score?: number;
   created_at?: string;
   updated_at?: string;
   product_variants?: ProductVariant[];

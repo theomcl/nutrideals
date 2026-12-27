@@ -34,9 +34,6 @@ class ProductVariant(BaseModel):
     sku: Optional[str] = None
     available: bool = True
     url: Optional[str] = None
-    sweeteners: List[str] = Field(default_factory=list)
-    additives_count: int = 0
-    health_score: Optional[float] = None
 
 
 class ScrapedProduct(BaseModel):
@@ -52,23 +49,6 @@ class ScrapedProduct(BaseModel):
     has_aminogram: bool = False
     leucine_per_100g: Optional[float] = None
     protein_score: Optional[float] = None
-    whey_type: Optional[str] = "fromagere"
-    is_grass_fed: bool = False
-    origin_country: Optional[str] = "UE"
-    extraction_process: Optional[str] = "Standard"
-    chemical_free: bool = True
-    certifications: List[str] = Field(default_factory=list)
-    has_coa: bool = False
-    third_party_testing: bool = False
-    manufacturing_score: Optional[float] = None
-    sweeteners: List[str] = Field(default_factory=list)
-    additives_count: int = 0
-    is_clean_label: bool = False
-    health_score: Optional[float] = None
-    packaging_type: Optional[str] = "pot_plastique_standard"
-    has_plastic_scoop: bool = True
-    supply_chain_transparency: Optional[str] = "local_ue"
-    eco_score: Optional[float] = None
 
 
 class BaseScraper(ABC):
@@ -102,10 +82,17 @@ class BaseScraper(ABC):
         "amino", "bcaa", "creatine", "créatine", "collagène", "collagen", "peptistrong"
     ]
 
-    # 2. Strict Whitelist Keywords for 100% Pure Whey
-    WHEY_KEYWORDS = [
-        "whey", "isolate", "isolat", "hydrolysat", "hydrolyzed", "clear whey", "native whey"
-    ]
+    # Lots, accessories and plant proteins, looked up in title and product type only
+    # (a tag such as "bundle" may just mean "also sold in a bundle")
+    EXCLUDED_PATTERN = re.compile(
+        r'\b(bundle|set|kit|drops|gouttes|vegan|végétale?s?|pois|pea)\b', re.IGNORECASE
+    )
+
+    # 2. Whitelist: substring match, so the ESN tag "wheycollection" counts
+    WHEY_KEYWORDS = ["whey", "isolat", "hydrolysat", "hydrolyzed", "lactosérum"]
+
+    # Drinks are sold per litre and cannot be compared per kg
+    LIQUID_PATTERN = re.compile(r'\d\s*(ml|cl|l|litres?)\b', re.IGNORECASE)
 
     # Minimum threshold weight for bulk tubs/bags (rejects 30g sachets or samples)
     MIN_WEIGHT_KG = 0.35  # 350 grams
@@ -132,48 +119,35 @@ class BaseScraper(ABC):
         return False
 
     @classmethod
-    def is_valid_whey_product(cls, title: str, description: str = "", tags: Optional[List[str]] = None) -> bool:
+    def is_valid_whey_product(cls, title: str, product_type: str = "", tags: Optional[List[str]] = None) -> bool:
         """
-        Validates that a product is strictly 100% Pure Whey.
-        Blacklist check is evaluated on Title + Tags (to avoid false positives from body HTML descriptions
-        mentioning allergens like soy lecithin, recipe suggestions like cookies/pancakes, BCAA content, or shaker instructions).
-        Whitelist check is evaluated on Title + Description + Tags.
+        Keeps whey powders sold on their own. The description is ignored on purpose:
+        vegan proteins and accessories mention whey there too.
         """
-        header_text = f"{title} {' '.join(tags or [])}".lower()
-        full_text = f"{title} {description} {' '.join(tags or [])}".lower()
+        name = f"{title} {product_type}"
+        header_text = f"{name} {' '.join(tags or [])}".lower()
 
-        # 1. Reject immediately if any blacklisted term is found in title or tags
-        if cls.is_blacklisted(header_text):
+        if cls.is_blacklisted(header_text) or cls.EXCLUDED_PATTERN.search(name):
             return False
-
-        # 2. Require at least one whitelist Whey keyword
-        has_whey_kw = any(re.search(r'\b' + re.escape(kw) + r'\b', full_text) for kw in cls.WHEY_KEYWORDS)
-        return has_whey_kw
+        return any(kw in header_text for kw in cls.WHEY_KEYWORDS)
 
     @staticmethod
     def parse_weight_in_kg(text: Optional[str]) -> Optional[float]:
         """
-        Parses weight strings into float kg (e.g., '1000g', '2.27kg', '900 g').
+        Parses weight strings into float kg (e.g., '1000g', '2.27kg', '2 x 900 g').
+        Keeps the largest weight, so '25g de protéines - 1kg' gives 1 kg.
         """
-        if not text:
-            return None
-        
-        match = re.search(
-            r'(\d+(?:[\.,]\d+)?)\s*(kg|kilo|kilos|g|gramme|grammes|grams|lb|lbs)\b',
-            text,
+        matches = re.findall(
+            r'(?:(\d+)\s*x\s*)?(\d+(?:[\.,]\d+)?)\s*(kg|kilos?|g|grammes?|grams|lbs?)\b',
+            text or "",
             re.IGNORECASE
         )
-        if match:
-            val_str, unit = match.groups()
-            val = float(val_str.replace(',', '.'))
+        weights = []
+        for count, value, unit in matches:
             unit = unit.lower()
-            if unit in ['g', 'gramme', 'grammes', 'grams']:
-                return round(val / 1000.0, 3)
-            elif unit in ['lb', 'lbs']:
-                return round(val * 0.453592, 3)
-            else:
-                return round(val, 3)
-        return None
+            factor = 1.0 if unit.startswith("k") else 0.453592 if unit.startswith("lb") else 0.001
+            weights.append(int(count or 1) * float(value.replace(",", ".")) * factor)
+        return round(max(weights), 3) if weights else None
 
     @staticmethod
     def detect_category(title: str, tags: Optional[List[str]] = None) -> str:

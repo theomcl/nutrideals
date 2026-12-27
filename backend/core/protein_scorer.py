@@ -82,15 +82,10 @@ def extract_or_estimate_protein_metrics(
 
     # --- 2. Detect Aminogram Presence ---
     aminogram_keywords = [
-        "aminogramme", "aminogram", "acides aminés", "amino acid", "profil aminé",
-        "leucine", "bcaa", "eaa", "répartition en acides aminés", "qualité certifiée"
+        "aminogramme", "aminogram", "profil aminé", "profil d'acides aminés",
+        "répartition en acides aminés"
     ]
     has_aminogram = any(kw in combined_text for kw in aminogram_keywords)
-
-    # Known brands with transparent complete aminograms published for all whey products
-    transparent_brands = ["nutrimuscle", "esn", "biotech usa", "prozis", "nutrimea"]
-    if any(tb in brand.lower() for tb in transparent_brands):
-        has_aminogram = True
 
     # --- 3. Extract Leucine (g / 100g) ---
     leucine_per_100g: Optional[float] = None
