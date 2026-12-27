@@ -88,11 +88,12 @@ class BaseScraper(ABC):
         r'\b(bundle|set|kit|drops|gouttes|vegan|végétale?s?|pois|pea)\b', re.IGNORECASE
     )
 
-    # 2. Whitelist: substring match, so the ESN tag "wheycollection" counts
-    WHEY_KEYWORDS = ["whey", "isolat", "hydrolysat", "hydrolyzed", "lactosérum"]
+    # 2. Whitelist: substring match, so the ESN tag "wheycollection" counts.
+    # Not "lactosérum": BioTech USA tags its ice cream and diet shake with it.
+    WHEY_KEYWORDS = ["whey", "isolat", "hydrolysat", "hydrolyzed"]
 
     # Drinks are sold per litre and cannot be compared per kg
-    LIQUID_PATTERN = re.compile(r'\d\s*(ml|cl|l|litres?)\b', re.IGNORECASE)
+    LIQUID_PATTERN = re.compile(r'\d\s*(ml|cl|l|litres?)\b|\b(bouteilles?|canettes?)\b', re.IGNORECASE)
 
     # Minimum threshold weight for bulk tubs/bags (rejects 30g sachets or samples)
     MIN_WEIGHT_KG = 0.35  # 350 grams

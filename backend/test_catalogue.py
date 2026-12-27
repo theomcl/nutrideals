@@ -33,6 +33,7 @@ class CatalogueTest(unittest.TestCase):
             ("Vegan Protein - 500 g", "Proteines", []), ("Zero Drops gouttes aromatisantes - 50 ml", "", ["whey"]),
             ("Protein Starter Kit", "", ["whey"]), ("Fitness Essential Set", "bundle", ["whey"]),
             ("Discovery Bundle", "bundle", ["whey"]), ("Designer Protein Shake", "", []),
+            ("Protein Ice Cream - 500 g", "Proteines", ["feherje_ Protéine de lactosérum"]),
         ]:
             self.assertFalse(valid(title, kind, tags), title)
 
@@ -40,6 +41,7 @@ class CatalogueTest(unittest.TestCase):
         scraper = ShopifyScraper("X", "https://example.test")
         product, = scraper.parse_products([item("Clear Whey", [
             ("Sachet de 500 g / Cookie", "39.90", 600), ("8 x 330ml", "16.73", 2746),
+            ("Pack de 12 canettes / Pomme", "32.90", 0), ("Fraise / 8 bouteilles", "20.90", 0),
         ])])
         self.assertEqual([(v.weight_kg, v.price_per_kg) for v in product.variants], [(0.5, 79.8)])
 
