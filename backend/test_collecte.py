@@ -14,7 +14,7 @@ from sqlalchemy.orm import Session
 from core.database import Base, PriceHistoryDB, ProductDB, ProductVariantDB, save_scraped_products
 from scrapers.base_scraper import ProductVariant, ScrapedProduct
 from scrapers.custom_scraper import ProzisScraper
-from scrapers.shopify_scraper import USER_AGENT, ShopifyScraper, UcpScraper
+from scrapers.shopify_scraper import ShopifyScraper, UcpScraper
 
 
 def product(brand, n, price=30.0, variants=("Vanille",)):
@@ -128,27 +128,19 @@ class BoutiquesTest(unittest.TestCase):
         busy = self.scraper(answer(status=429), answer(SITEMAP_INDEX), whey, answer({"title": "Whey"}))
         self.assertEqual(len(busy.fetch_data()), 1)
 
-    def test_label_from_the_page_then_from_open_food_facts(self):
-        def whey(name):
-            return ScrapedProduct(brand="X", title=name, url=f"https://x.test/{name}", variants=[
-                ProductVariant(title="Vanille", price=30, barcode=f"code-{name}"),
-            ])
-
+    def test_label_from_the_page_then_from_the_ones_read_by_hand(self):
         table = answer("<html><body><p>Glucides 5 g dont sucres 2 g Protéines 80 g Sel 1 g</p></body></html>")
         empty = answer("<html><body><p>Une whey savoureuse</p></body></html>")
         gone = Mock(status_code=404, **{"raise_for_status.side_effect": requests.HTTPError("404")})
-        found = {"code-b": {"protein": 75, "sugars": None}}
-        products = [whey(name) for name in "abcd"]
-        with patch("scrapers.shopify_scraper.read_open_food_facts", return_value=found) as database:
-            self.scraper(table, empty, empty, gone).add_quality(products)
-        self.assertEqual([p.quality and (p.quality["source"], p.quality["protein"]["value"]) for p in products],
-                         [("shop", 80), ("openfoodfacts", 75), None, None])
-        database.assert_called_once_with(["code-b", "code-c"], USER_AGENT)
-
-        products = [whey(name) for name in "ab"]
-        with patch("scrapers.shopify_scraper.read_open_food_facts", side_effect=requests.HTTPError("503")):
-            self.scraper(table, empty).add_quality(products)
-        self.assertEqual([bool(p.quality) for p in products], [True, False])
+        label = {"read_on": "2020-01-01", "proteins": [75], "sugars": [3], "ingredients": None, "added_share": 0,
+                 "aminogram": True, "milk_origin": False, "lab_tests": False}
+        products = [ScrapedProduct(brand="X", title=name, url=f"https://x.test/{name}") for name in "abcd"]
+        with patch.dict("core.quality_scorer.LABELS", {"https://x.test/b": label, "https://x.test/c": label}), \
+                patch("builtins.print") as log:
+            self.scraper(table, empty, gone, empty).add_quality(products)
+        self.assertEqual([p.quality and p.quality["protein"]["value"] for p in products], [80, 75, 75, None])
+        warnings = [call.args[0] for call in log.call_args_list if call.args[0].startswith("::warning::")]
+        self.assertEqual(["à vérifier" in w for w in warnings], [True, True, False])  # b and c are old, d is missing
 
     def test_ucp_reads_every_flavour(self):
         def variant(n, title, amount, currency="EUR"):

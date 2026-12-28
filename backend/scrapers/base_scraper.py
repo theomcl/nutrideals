@@ -5,9 +5,15 @@ and <= 4kg reference price filtering.
 """
 
 from abc import ABC, abstractmethod
+from datetime import date
 import re
 from typing import Any, Dict, List, Optional
 from pydantic import BaseModel, Field
+
+try:
+    from core.quality_scorer import rate, stored_label
+except ImportError:
+    from backend.core.quality_scorer import rate, stored_label
 
 
 # Category taxonomy for NutriDeals supplement engine
@@ -32,7 +38,6 @@ class ProductVariant(BaseModel):
     weight_kg: Optional[float] = None
     price_per_kg: Optional[float] = None
     sku: Optional[str] = None
-    barcode: Optional[str] = None
     available: bool = True
     url: Optional[str] = None
 
@@ -99,6 +104,9 @@ class BaseScraper(ABC):
 
     # Maximum reference weight for main card price/kg calculation (excludes >4kg bulk wholesale formats)
     MAX_REFERENCE_WEIGHT_KG = 4.0  # 4 kg
+
+    # Recipes change: a label read by hand is worth checking twice a year
+    MAX_LABEL_AGE_DAYS = 180
 
     def __init__(self, brand_name: str, base_url: str):
         self.brand_name = brand_name
@@ -171,6 +179,21 @@ class BaseScraper(ABC):
         """Parse raw items into standardized ScrapedProduct objects."""
         pass
 
+    def read_label(self, product: ScrapedProduct) -> Optional[Dict[str, Any]]:
+        """Facts of the label for rate(). By default, the one read by hand in core/labels.json."""
+        return stored_label(product.url)
+
+    def add_quality(self, products: List[ScrapedProduct]):
+        """Rates each whey, and asks on the run's page for the labels that are missing or old."""
+        for product in products:
+            facts = self.read_label(product)
+            product.quality = rate(facts) if facts else None
+            if not product.quality:
+                print(f"::warning::{self.brand_name} : étiquette à relever pour {product.title} ({product.url})")
+            elif (date.today() - date.fromisoformat(facts["read_on"])).days > self.MAX_LABEL_AGE_DAYS:
+                print(f"::warning::{self.brand_name} : étiquette du {facts['read_on']} à vérifier pour {product.title} ({product.url})")
+        print(f"[{self.brand_name}] {sum(bool(p.quality) for p in products)} product(s) rated out of {len(products)}.")
+
     def scrape(self) -> List[ScrapedProduct]:
         """
         Template method executing standard scraping lifecycle.
@@ -203,5 +226,6 @@ class BaseScraper(ABC):
 
             valid_products.append(prod)
 
+        self.add_quality(valid_products)
         print(f"[{self.brand_name}] Scraped {len(valid_products)} 100% pure whey products with {sum(len(p.variants) for p in valid_products)} total variants.")
         return valid_products

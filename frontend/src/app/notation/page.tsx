@@ -26,8 +26,8 @@ export default function NotationPage() {
             différents, nous prenons celui du milieu.
           </p>
           <p>
-            Une étiquette peut compter les acides aminés et la créatine ajoutés comme des protéines. Quand leur pourcentage est
-            publié, nous le retirons. Une whey à 89 % qui contient 15 % de créatine est donc notée bien plus bas.
+            Une étiquette peut compter les acides aminés, la créatine et le collagène ajoutés comme des protéines. Quand leur
+            part est publiée, nous la retirons. Une whey à 89 % qui contient 15 % de créatine est donc notée bien plus bas.
           </p>
         </section>
 
@@ -58,7 +58,7 @@ export default function NotationPage() {
         <section>
           <h3>Ce qui manque</h3>
           <p>
-            Les données sont lues par un programme, qui peut se tromper : l&apos;étiquette du pot fait foi. Un critère que nous
+            Un relevé peut contenir une erreur : l&apos;étiquette du pot fait foi. Un critère que nous
             n&apos;arrivons pas à lire sort du total, et la note est dite partielle. Sans taux de protéines, il n&apos;y a pas de
             note.
           </p>
@@ -71,10 +71,9 @@ export default function NotationPage() {
         <section>
           <h3>Sources</h3>
           <p>
-            Les fiches des boutiques. À défaut, pour les protéines et les sucres,{' '}
-            <a href="https://fr.openfoodfacts.org" target="_blank" rel="noopener noreferrer">Open Food Facts</a>, base
-            alimentée par des bénévoles et publiée sous{' '}
-            <a href="https://opendatacommons.org/licenses/odbl/1-0/" target="_blank" rel="noopener noreferrer">licence ODbL</a>.
+            Les étiquettes publiées par les boutiques sur leur site. Un programme les relit à chaque collecte. Celles de
+            Nutrimuscle, d&apos;ESN et de Prozis ne lui sont pas accessibles : nous les relevons nous-mêmes, et une recette
+            peut changer entre-temps. La date du relevé figure sur chaque fiche.
           </p>
         </section>
       </main>

@@ -86,7 +86,6 @@ class ProzisScraper(BaseScraper):
             old_price = self.parse_price(offer.get("original_price"))
             details = " ".join(offer.get("details_and_offers", [])).lower()
 
-            # No quality score: Google Shopping does not show the label
             products.append(ScrapedProduct(
                 brand=self.brand_name,
                 title=title,

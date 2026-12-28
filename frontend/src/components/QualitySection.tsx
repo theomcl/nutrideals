@@ -3,7 +3,7 @@ import Link from 'next/link';
 import type { Quality } from '../lib/supabase';
 import { Family, formatNumber, isPartial, scoreWord } from '../lib/catalogue';
 
-const FACTS: Record<keyof NonNullable<Quality['transparency']>, string> = {
+const FACTS: Record<keyof Quality['transparency'], string> = {
   ingredients: "liste d'ingrédients",
   whey_type: 'type de whey (isolat, concentré ou hydrolysat)',
   aminogram: 'aminogramme',
@@ -15,7 +15,7 @@ function proteinDetail({ protein }: Quality): string {
   const flavours = protein.min < protein.max ? `, de ${formatNumber(protein.min)} à ${formatNumber(protein.max)} % selon le goût` : '';
   const label = `${formatNumber(protein.label)} % sur l'étiquette${flavours}.`;
   return protein.value < protein.label
-    ? `${label} ${formatNumber(protein.value)} % sans les acides aminés et la créatine ajoutés.`
+    ? `${label} ${formatNumber(protein.value)} % sans les ajouts dont la part est publiée.`
     : label;
 }
 
@@ -27,7 +27,6 @@ function compositionDetail({ sugars, added }: Quality): string {
 }
 
 function transparencyDetail({ transparency }: Quality): string {
-  if (!transparency) return "Non jugée : nous n'arrivons pas à lire l'étiquette sur la fiche de la boutique.";
   const names = (published: boolean) =>
     (Object.keys(FACTS) as (keyof typeof FACTS)[]).filter((fact) => transparency[fact] === published).map((fact) => FACTS[fact]);
   const [found, missing] = [names(true), names(false)];
@@ -95,15 +94,7 @@ export const QualitySection: React.FC<{ family: Family; ratedCount: number }> = 
       <p className="text-xs text-gray-400">
         Édulcorants (hors note) :{' '}
         {quality.sweeteners === null ? 'non trouvés' : quality.sweeteners.length ? quality.sweeteners.join(', ') : 'aucun'}.
-        {' '}Protéines et sucres :{' '}
-        {quality.source === 'shop' ? (
-          'fiche de la boutique'
-        ) : (
-          <a href="https://fr.openfoodfacts.org" target="_blank" rel="noopener noreferrer" className="underline hover:text-white">
-            Open Food Facts
-          </a>
-        )}
-        , le {new Date(quality.read_on).toLocaleDateString('fr-FR')}. {howLink}
+        {' '}Étiquette lue sur le site de la boutique le {new Date(quality.read_on).toLocaleDateString('fr-FR')}. {howLink}
       </p>
     </section>
   );

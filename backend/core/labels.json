@@ -1,0 +1,232 @@
+{
+  "https://www.nutrimuscle.com/products/whey-native-isolate": {
+    "read_on": "2026-12-28",
+    "proteins": [81.2, 80.0, 85.5],
+    "sugars": [5.58, 7.23, 5.5],
+    "ingredients": "Isolat de protéines sériques natives du lait (WPI) non instantanéisé (94%), cacao maigre en poudre biologique (4,7%), arômes (1%), inuline, β-galactosidase (lactase) (<1%), Bacillus coagulans GBI-30 6086 (contient du lait) (<1%), édulcorant : sucralose",
+    "added_share": 0,
+    "aminogram": true,
+    "milk_origin": true,
+    "lab_tests": true
+  },
+  "https://www.nutrimuscle.com/products/whey-native-isolate-low-lactose": {
+    "read_on": "2026-12-28",
+    "proteins": [84.3, 85.4, 90.0],
+    "sugars": [2.27, 0.62, 0.2],
+    "ingredients": "Isolat de protéines sériques natives du lait (WPI) non instantanéisé (94%), arômes (5,7%), inuline, Bacillus coagulans GBI-30 6086 (contient du lait) (<1%), édulcorant : sucralose",
+    "added_share": 0,
+    "aminogram": true,
+    "milk_origin": true,
+    "lab_tests": true
+  },
+  "https://www.nutrimuscle.com/products/native-iso-blend": {
+    "read_on": "2026-12-28",
+    "proteins": [79.7, 78.7, 76.7],
+    "sugars": [5.11, 6.76, 7.29],
+    "ingredients": "Isolat de protéines sériques natives du lait (WPI) non instantanéisé (47%), isolat de protéines de lait (MPI) non instantanéisé (47%), cacao maigre en poudre biologique (5%), arômes (1%), édulcorant : sucralose, β-galactosidase (lactase) (<1%)",
+    "added_share": 0,
+    "aminogram": true,
+    "milk_origin": true,
+    "lab_tests": true
+  },
+  "https://www.nutrimuscle.com/products/protimuscle-mix-protein": {
+    "read_on": "2026-12-28",
+    "proteins": [77.1, 76.3, 74.3, 73.7, 73.8, 76.0, 74.95],
+    "sugars": [4.27, 9.12, 6.46, 5.11, 4.95, 4.9, 5.99],
+    "ingredients": "Isolat de protéines de lait (MPI) non instantanéisé (58%), concentrat de protéines sériques natives du lait (WPC) non instantanéisé (35%), cacao maigre en poudre biologique (5%), arômes (1%), inuline, β-galactosidase (lactase) (<1%), Bacillus coagulans GBI-30 6086 (contient du lait) (<1%), édulcorant : sucralose",
+    "added_share": 0,
+    "aminogram": true,
+    "milk_origin": true,
+    "lab_tests": true
+  },
+  "https://www.nutrimuscle.com/products/whey-native": {
+    "read_on": "2026-12-28",
+    "proteins": [73.0, 74.1],
+    "sugars": [7.7, 8.23],
+    "ingredients": "Concentrat de protéines sériques natives du lait (WPC) non instantanéisé (94%), arômes (5,7%), inuline, β-galactosidase (lactase) (<1%), Bacillus coagulans GBI-30 6086 (contient du lait) (<1%), édulcorant : sucralose",
+    "added_share": 0,
+    "aminogram": false,
+    "milk_origin": true,
+    "lab_tests": false
+  },
+  "https://www.nutrimuscle.com/products/clear-whey": {
+    "read_on": "2026-12-28",
+    "proteins": [50.1, 50.1],
+    "sugars": [13.1, 13.2],
+    "ingredients": "Hydrolysat de protéines sériques natives du lait (34%), hydrolysat de collagène bovin Peptan® (Peptides de collagène type I) (25%), concentré d'eau de coco (13%), arômes naturels (10%), citrate de sodium, lactate de calcium, concentré (carotte, cassis, pomme, hibiscus), acidifiant : acide citrique, citrate de magnésium, édulcorants : sucralose, glycosides de stéviol",
+    "added_share": 25.0,
+    "aminogram": true,
+    "milk_origin": false,
+    "lab_tests": false
+  },
+  "https://www.esn.com/products/basic-whey": {
+    "read_on": "2026-12-28",
+    "proteins": [74.0, 75.0, 71.0],
+    "sugars": [6.2, 5.9, 5.6],
+    "ingredients": "Molkenproteinkonzentrat 90 %, Kakaopulver (stark entölt) 4 %, Aroma, Emulgator (Lecithine (Sonnenblume, Soja*)), Speisesalz, Trennmittel (Siliciumdioxid), Süßungsmittel (Sucralose, Steviolglycoside aus Stevia)",
+    "added_share": 0,
+    "aminogram": true,
+    "milk_origin": false,
+    "lab_tests": true
+  },
+  "https://www.esn.com/products/designer-protein-extra-creamy": {
+    "read_on": "2026-12-28",
+    "proteins": [77.0, 74.0, 78.0, 78.0, 80.0, 74.0, 77.0, 80.0],
+    "sugars": [3.9, 3.6, 3.6, 2.7, 3.8, 3.6, 3.7, 2.9],
+    "ingredients": "Molkenproteinmischung 53 % (ultra-filtriertes Molkenproteinkonzentrat, cross-flow mikrofiltriertes Molkenproteinisolat), Calciumcaseinat, Cerealienstückchen 5 % (Weizenvollkornmehl, Zucker, Weizenmehl, Reismehl, Sonnenblumenöl, Dextrin, Zimt, Speisesalz, Gerstenmalzmehl, natürliches Aroma), Aroma, Emulgatoren (Lecithine (Sonnenblume, Soja*)), Speisesalz, Trennmittel (Siliciumdioxid), Süßungsmittel (Sucralose, Acesulfam K), Verdickungsmittel (Xanthan), Laktase",
+    "added_share": 0,
+    "aminogram": true,
+    "milk_origin": false,
+    "lab_tests": true
+  },
+  "https://www.esn.com/products/esn-designer-whey-protein": {
+    "read_on": "2026-12-28",
+    "proteins": [77.0, 76.0, 76.0, 74.0, 71.0, 77.0, 78.0, 74.0, 73.0, 74.0, 80.0, 72.0, 74.0, 72.0, 72.0, 76.0, 77.0, 79.0, 80.0, 74.0, 78.0, 76.0, 72.0, 75.0, 78.0, 72.0, 77.0],
+    "sugars": [5.6, 4.6, 5.3, 4.7, 5.6, 5.1, 4.8, 4.4, 4.6, 6.4, 4.0, 5.5, 4.3, 4.6, 4.0, 5.1, 5.2, 5.0, 5.0, 4.3, 4.7, 5.7, 6.9, 5.0, 5.3, 6.4, 6.8],
+    "ingredients": "Molkenproteinmischung 92 % (ultrafiltriertes Molkenproteinkonzentrat, cross-flow mikrofiltriertes Molkenproteinisolat, Emulgatoren (Lecithine (Sonnenblume, Soja*))), Aroma, Blaumohnsamen 2 % (getrocknet), Tafelsalz, Trennmittel (Siliciumdioxid), Süßungsmittel (Sucralose, Steviolglycoside Aus Stevia), Laktase",
+    "added_share": 0,
+    "aminogram": true,
+    "milk_origin": false,
+    "lab_tests": true
+  },
+  "https://www.esn.com/products/esn-iso-whey-protein": {
+    "read_on": "2026-12-28",
+    "proteins": [84.0, 85.0, 86.0, 84.0, 81.0],
+    "sugars": [2.1, 1.5, 1.6, 2.1, 1.6],
+    "ingredients": "Molkenproteinisolat 93 %, Cerealienstücke 3 % (Vollkorn-Weizenmehl, Reismehl, Zucker, Palmöl, Dextrose, Maisstärke, Dextrin, Zimt, Weizenkleie, Speisesalz, Gerstenmalzmehl), Emulgatoren (Lecithine (Sonnenblume, Soja*)), Aroma, Speisesalz, Trennmittel(Siliciumdioxid), Süßungsmittel (Sucralose, Steviolglycoside aus Stevia), Verdickungsmittel (Xanthan)",
+    "added_share": 0,
+    "aminogram": true,
+    "milk_origin": false,
+    "lab_tests": true
+  },
+  "https://www.esn.com/products/esn-isoclear-whey-isolate": {
+    "read_on": "2026-12-28",
+    "proteins": [84.0, 83.0, 83.0, 82.0, 83.0, 78.0, 81.0, 81.0, 83.0, 82.0, 82.0, 82.0, 83.0, 81.0, 81.0, 79.0, 81.0, 83.0, 83.0, 77.0, 84.0, 83.0, 68.0, 80.0, 81.0, 83.0, 81.0, 82.0, 82.0, 83.0, 79.0, 81.0, 81.0, 83.0, 83.0, 82.0, 82.0],
+    "sugars": [0.5, 0.5, 0.5, 0.7, 0.5, 0.5, 0.5, 0.5, 1.1, 0.5, 0.0, 0.0, 0.5, 1.4, 0.6, 0.8, 0.7, 0.0, 0.5, 0.0, 0.5, 0.5, 4.2, 0.4, 0.5, 0.5, 0.6, 0.5, 0.5, 0.4, 0.5, 0.7, 0.5, 1.0, 1.1, 0.3, 1.5],
+    "ingredients": "Molkenproteinisolat 97 %, Aroma (enthält Milch), Säuerungsmittel (Citronensäure), Süßungsmittel (Sucralose, Acesulfam K), Farbstoffe (Carotin)",
+    "added_share": 0,
+    "aminogram": true,
+    "milk_origin": false,
+    "lab_tests": true
+  },
+  "https://www.esn.com/products/performance-whey": {
+    "read_on": "2026-12-28",
+    "proteins": [80.0, 81.0],
+    "sugars": [0.8, 1.0],
+    "ingredients": "Molkenproteinmischung 89 % (Molkenproteinisolat, Molkenproteinhydrolysat), Kakaopulver (stark entölt), Emulgator (Lecithine (Sonnenblume, Soja*)), Aroma, Bromelain, Papain, Süßungsmittel (Sucralose, Acesulfam K), Laktase",
+    "added_share": 0,
+    "aminogram": true,
+    "milk_origin": false,
+    "lab_tests": true
+  },
+  "https://www.prozis.com/fr/fr/prozis/100-whey-hydro-isolate-ultimate-series": {
+    "read_on": "2026-12-28",
+    "proteins": [91.0],
+    "sugars": [3.2],
+    "ingredients": "iXPB - Fusion de Peptides Isolés (89 %) (Isolat de Protéines de LACTOSÉRUM, Concentré de Protéines de LACTOSÉRUM, BCAAs 2 1 1 (L-Leucine, L-Isoleucine , L-Valine), L-Glutamine , Hydrolysat de Protéines de LACTOSÉRUM, Émulsifiant (Lécithines (SOJA))), Créatine Monohydratée, Arôme, Croustillants de Soja au Cacao [Isolat de Protéines de SOJA, Amidon, Cacao Maigre en Poudre, Correcteur d'Acidité (Hydroxyde de Sodium)], Cacao Maigre en Poudre (contient Correcteur d'Acidité (Carbonates de Potassium)), Creamer (LAIT), Épaississants (Gomme Guar, Gomme Xanthane), Vitamines (Acide L-Ascorbique, Acétate de DL-alpha-Tocophéryle, Nicotinamide, Acétate de Rétinyle, D-Pantothénate de Calcium, Cholécalciférol, Chlorhydrate de Pyridoxine, Chlorhydrate de Thiamine , Riboflavine, Acide Ptéroylmonoglutamique, D-Biotine, Cyanocobalamine), Complexe Multi-Enzyme DigeZyme® (alpha-Amylase, Protéase Neutre, Cellulase, Lactase, Lipase), Sel, Édulcorant (Sucralose), CoreBiotic X (Culture Bactérienne Active (Bacillus subtilis), Lactiplantibacillus plantarum L-137 inactivé par la chaleur)",
+    "added_share": 4.8,
+    "aminogram": true,
+    "milk_origin": false,
+    "lab_tests": false
+  },
+  "https://www.prozis.com/fr/fr/prozis/zero-diet-whey": {
+    "read_on": "2026-12-28",
+    "proteins": [93.0],
+    "sugars": [1.5],
+    "ingredients": "Mélange Protéiné (95 %) (Isolat de Protéines de LACTOSÉRUM, Hydrolysat de Protéines de LACTOSÉRUM, L-Glutamine , L-Glycine, L-Arginine, Émulsifiant (Lécithines (SOJA))), Café Instantané, Arôme, Vitamines (Acide L-Ascorbique, Acétate de DL-alpha-Tocophéryle, Nicotinamide, Acétate de Rétinyle, D-Pantothénate de Calcium, Cholécalciférol, Chlorhydrate de Pyridoxine, Chlorhydrate de Thiamine, Riboflavine, Acide Ptéroylmonoglutamique, D-Biotine, Cyanocobalamine), Épaississants (Gomme Guar, Gomme Xanthane), Édulcorant (Sucralose), Complexe Multi-Enzyme DigeZyme® (alpha-Amylase, Protéase Neutre, Cellulase, Lactase, Lipase), Sel",
+    "added_share": 23.5,
+    "aminogram": true,
+    "milk_origin": false,
+    "lab_tests": false
+  },
+  "https://www.prozis.com/fr/fr/prozis/100-whey-prime": {
+    "read_on": "2026-12-28",
+    "proteins": [77.0],
+    "sugars": [5.7],
+    "ingredients": "Concentré de Protéines de LACTOSÉRUM (79 %) (contient Émulsifiant (Lécithines)), Matrice d'Acides Aminés (Glycine , Créatine Monohydratée, Taurine , BCAAs 2 1 1 (L-Leucine, L-Isoleucine , L-Valine), L-Glutamine ), Arômes , Épaississants (Gomme Guar, Gomme Xanthane), Creamer (LAIT), Colorant (Rouge de Betterave), Édulcorants (Acésulfame-K, Sucralose), Complexe Multi-Enzyme DigeZyme® (alpha-Amylase, Protéase Neutre, Cellulase, Lactase, Lipase)",
+    "added_share": 15.5,
+    "aminogram": true,
+    "milk_origin": false,
+    "lab_tests": false
+  },
+  "https://www.prozis.com/fr/fr/prozis/100-real-whey-isolate-clear": {
+    "read_on": "2026-12-28",
+    "proteins": [81.0],
+    "sugars": [1.6],
+    "ingredients": "Isolat de Protéines de LACTOSÉRUM Hydrolysé (Isolat de Protéines de LACTOSÉRUM Hydrolysé (95 %), Correcteur d'Acidité (Acide Phosphorique)), Arômes , Correcteur d'Acidité (Acide Citrique), Concentré de Curcuma, Édulcorants (Sucralose , Glycosides de Stéviol issus de Stevia), Colorant (Caroténoïdes), Antimoussant (Polydiméthylsiloxane)",
+    "added_share": 0,
+    "aminogram": true,
+    "milk_origin": false,
+    "lab_tests": false
+  },
+  "https://www.prozis.com/fr/fr/prozis/100-whey-hydro-isolate-clear": {
+    "read_on": "2026-12-28",
+    "proteins": [90.0],
+    "sugars": [2.0],
+    "ingredients": "Mélange Protéiné HiXPB (91 %) (Hydrolysat de Protéines de LACTOSÉRUM (Hydrolysat de Protéines de LACTOSÉRUM (81%), Correcteur d'Acidité (Acide Phosphorique)), BCAA (L-Leucine, L-Isoleucine , L-Valine , Émulsifiant (Lécithines)), L-Glutamine ), Créatine Monohydratée, Arômes , Colorant (Caroténoïdes), Édulcorants (Acésulfame-K, Sucralose), Vitamines (Acide L-Ascorbique, Acétate de DL-alpha-Tocophéryle, Nicotinamide, Acétate de Rétinyle, D-Pantothénate de Calcium, Cholécalciférol, Chlorhydrate de Pyridoxine, Chlorhydrate de Thiamine , Riboflavine, Acide Ptéroylmonoglutamique, D-Biotine, Cyanocobalamine), Antimoussant (Polydiméthylsiloxane), Correcteur d'Acidité (Acide Citrique)",
+    "added_share": 13.3,
+    "aminogram": true,
+    "milk_origin": false,
+    "lab_tests": false
+  },
+  "https://www.prozis.com/fr/fr/prozis/100-whey-hydro-isolate-zero-ultimate-series": {
+    "read_on": "2026-12-28",
+    "proteins": [95.0],
+    "sugars": [0.9],
+    "ingredients": "HiXPB (92%) (Isolat de Protéines de LACTOSÉRUM, L-Glutamine , L-Glycine, L-Arginine, Hydrolysat de Protéines de LACTOSÉRUM, Émulsifiant (Lécithines (SOJA))), Créatine Monohydratée, Arôme, Concentré de Radis, Pomme et Cassis, Creamer (LAIT), Vitamines (Acide L-Ascorbique, Acétate de DL-alpha-Tocophéryle, Nicotinamide, Acétate de Rétinyle, D-Pantothénate de Calcium, Cholécalciférol, Chlorhydrate de Pyridoxine, Chlorhydrate de Thiamine, Riboflavine, Acide Ptéroylmonoglutamique, D-Biotine, Cyanocobalamine), Épaississants (Gomme Guar, Gomme Xanthane), Complexe Multi-Enzyme DigeZyme® (alpha-Amylase, Protéase Neutre, Cellulase, Lactase, Lipase), CoreBiotic X (Culture Bactérienne Active (Bacillus subtilis), Lactiplantibacillus plantarum L-137 inactivé par la chaleur), Édulcorant (Sucralose), Sel",
+    "added_share": 4.8,
+    "aminogram": true,
+    "milk_origin": false,
+    "lab_tests": false
+  },
+  "https://www.prozis.com/fr/fr/prozis/natural-pure-native-whey-isolate": {
+    "read_on": "2026-12-28",
+    "proteins": [85.0],
+    "sugars": [1.7],
+    "ingredients": "Isolat de Protéines de LACTOSÉRUM Natives (94 %), Arômes Naturels, Céréales Extrudées au Cacao (GLUTEN), Cacao Maigre en Poudre, Émulsifiant (Lécithines), Édulcorant (Glycosides de Stéviol issus de Stevia)",
+    "added_share": 0,
+    "aminogram": true,
+    "milk_origin": false,
+    "lab_tests": false
+  },
+  "https://www.prozis.com/fr/fr/prozis/100-real-whey-protein": {
+    "read_on": "2026-12-28",
+    "proteins": [74.0],
+    "sugars": [5.3],
+    "ingredients": "Concentré de Protéines de LACTOSÉRUM (96 %) (contient Émulsifiant (Lécithines)), Arôme, Épaississants (Gomme Guar, Gomme Xanthane), Édulcorants (Acésulfame-K, Sucralose)",
+    "added_share": 0,
+    "aminogram": true,
+    "milk_origin": false,
+    "lab_tests": false
+  },
+  "https://www.prozis.com/fr/fr/prozis/100-real-whey-isolate": {
+    "read_on": "2026-12-28",
+    "proteins": [86.0],
+    "sugars": [2.0],
+    "ingredients": "Isolat de Protéines de LACTOSÉRUM (98 %) (contient Émulsifiant (Lécithines)), Arôme, Édulcorants (Acésulfame-K, Sucralose), Colorant (Caroténoïdes)",
+    "added_share": 0,
+    "aminogram": true,
+    "milk_origin": false,
+    "lab_tests": false
+  },
+  "https://www.prozis.com/fr/fr/prozis/clear-whey-isolate-fruit-de-la-passion": {
+    "read_on": "2026-12-28",
+    "proteins": [81.0],
+    "sugars": [1.6],
+    "ingredients": "Isolat de Protéines de LACTOSÉRUM Hydrolysé (Isolat de Protéines de LACTOSÉRUM Hydrolysé (95 %), Correcteur d'Acidité (Acide Phosphorique)), Arômes , Correcteur d'Acidité (Acide Citrique), Concentré de Curcuma, Édulcorants (Sucralose , Glycosides de Stéviol issus de Stevia), Colorant (Caroténoïdes), Antimoussant (Polydiméthylsiloxane)",
+    "added_share": 0,
+    "aminogram": true,
+    "milk_origin": false,
+    "lab_tests": false
+  },
+  "https://www.prozis.com/fr/fr/prozis/xtreme-whey-protein-ultimate-series": {
+    "read_on": "2026-12-28",
+    "proteins": [74.0],
+    "sugars": [6.2],
+    "ingredients": "Concentré de Protéines de LACTOSÉRUM (contient Émulsifiant (Lécithines)), Isolat de Protéines de LACTOSÉRUM (contient Émulsifiant (Lécithines)), Croustillants de Soja au Cacao [Isolat de Protéines de SOJA, Amidon, Cacao Maigre en Poudre, Correcteur d'Acidité (Hydroxyde de Sodium)], Arôme, Poudre à Base d'Huile de Palme (LAIT), Cacao Maigre en Poudre (contient Correcteur d'Acidité (Carbonates de Potassium)), Épaississants (Gomme Guar, Gomme Xanthane), Hydrolysat de Protéines de LACTOSÉRUM (contient Émulsifiant (Lécithines (SOJA))), Édulcorants (Acésulfame-K, Sucralose), Vitamines (Acide L-Ascorbique, Acétate de DL-alpha-Tocophéryle, Nicotinamide, Acétate de Rétinyle, D-Pantothénate de Calcium, Cholécalciférol, Chlorhydrate de Pyridoxine, Chlorhydrate de Thiamine , Riboflavine, Acide Ptéroylmonoglutamique, D-Biotine, Cyanocobalamine), Complexe Multi-Enzyme DigeZyme® (alpha-Amylase, Protéase Neutre, Cellulase, Lactase, Lipase), Sel, CoreBiotic X (Culture Bactérienne Active (Bacillus subtilis), Lactiplantibacillus plantarum L-137 inactivé par la chaleur)",
+    "added_share": 0,
+    "aminogram": true,
+    "milk_origin": false,
+    "lab_tests": false
+  }
+}

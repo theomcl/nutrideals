@@ -23,7 +23,6 @@ export interface ProductVariant {
 /** Written by backend/core/quality_scorer.py. null means "could not be read", never "no". */
 export interface Quality {
   score: number;
-  source: 'shop' | 'openfoodfacts';
   read_on: string;
   points: Record<'protein' | 'composition' | 'transparency', [number, number] | null>;
   /** value is the label's rate without the added aminos and creatine; min and max are the flavours' labels. */
@@ -31,7 +30,7 @@ export interface Quality {
   sugars: number | null;
   added: string[] | null;
   sweeteners: string[] | null;
-  transparency: Record<'ingredients' | 'whey_type' | 'aminogram' | 'milk_origin' | 'lab_tests', boolean> | null;
+  transparency: Record<'ingredients' | 'whey_type' | 'aminogram' | 'milk_origin' | 'lab_tests', boolean>;
   facts_read: number;
 }
 

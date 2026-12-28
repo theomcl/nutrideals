@@ -10,10 +10,10 @@ import html
 import json
 import re
 from datetime import date
+from pathlib import Path
 from statistics import median
 from typing import Any, Dict, List, Optional
 
-import requests
 from lxml import html as lxml_html
 
 # 65 % of protein or less gives 0 point, 90 % or more gives them all
@@ -26,13 +26,20 @@ PURITY_POINTS = 15
 FACT_POINTS = 6
 
 NUMBER = r"<?\s*(\d+(?:[.,]\d+)?)\s*g\b"
-NUTRITION_TABLE = re.compile(rf"Glucides(.{{0,160}}?)Prot[ée]ines?\s*:?\s*{NUMBER}", re.IGNORECASE)
+NUTRITION_TABLE = re.compile(rf"Glucides?(.{{0,160}}?)Prot[ée]ines?\s*:?\s*{NUMBER}", re.IGNORECASE)
+# "Glucides dont sucres 7,84 g 2,27 g": the second figure is the sugars
+SUGARS_SECOND = re.compile(rf"^\s*dont sucres\s*<?\s*\d+(?:[.,]\d+)?\s*g\s*{NUMBER}", re.IGNORECASE)
 SUGARS_IN_BRACKETS = re.compile(rf"\(dont sucres\).{{0,15}}?\({NUMBER}", re.IGNORECASE)
 SUGARS = re.compile(rf"sucres?\s*:?\s*{NUMBER}", re.IGNORECASE)
 
-WHEY_TYPE = re.compile(r"(?:isol[aâ]t|concentr\w*|hydroly\w*)[^,]{0,25}(?:lactos[ée]rum|whey|petit-lait)", re.IGNORECASE)
-WHEY = re.compile(r"lactos[ée]rum|\bwhey\b|petit-lait", re.IGNORECASE)
-MILK_PROTEIN = re.compile(r"prot[ée]ines? (?:de |du )lait\b", re.IGNORECASE)
+# "Protéines sériques du lait" and the German "Molke" are whey, caseinate and milk protein are not
+WHEY_TYPE = re.compile(
+    r"(?:isol[aâ]t|concentr\w*|hydroly\w*)[^,]{0,25}(?:lactos[ée]rum|whey|petit-lait|s[ée]riques?)"
+    r"|molkenprotein(?:isolat|konzentrat|hydrolysat)",
+    re.IGNORECASE,
+)
+WHEY = re.compile(r"lactos[ée]rum|\bwhey\b|petit-lait|prot[ée]ines? s[ée]riques?|molken", re.IGNORECASE)
+MILK_PROTEIN = re.compile(r"prot[ée]ines? (?:de |du )lait\b|cas[ée]in|milch(?:protein|eiwei)", re.IGNORECASE)
 INGREDIENTS = re.compile(r"Ingr[ée]dients?\b(?=.{0,80}?(?:isol[aâ]t|concentr|hydroly|prot[ée]ine|lactos[ée]rum))", re.IGNORECASE)
 STARTS_WITH_WHEY = re.compile(r"\s*:?\s*(?:isol[aâ]t|concentr\w*|hydroly\w*|prot[ée]ines?) d", re.IGNORECASE)
 INGREDIENTS_END = re.compile(r"Valeurs? nutri|Aminogramme|Glucides|Conseils? d.utilisation|\bAvis\b", re.IGNORECASE)
@@ -44,12 +51,12 @@ ADDED = {
     "taurine": r"taurine?\b",
     "arginine": r"arginine?\b",
     "BCAA": r"\bbcaa\b|leucine?\b|\bvaline?\b",
-    "collagène": r"collag|g[ée]latine",
+    "collagène": r"[ck]ollag|g[ée]latine",
     "protéines végétales": r"prot[ée]ines? (?:de |d.)?(?:soja|pois|riz|bl[ée])\b",
 }
 SWEETENERS = {
     "sucralose": r"sucralose",
-    "acésulfame-K": r"ac[ée]sulfame",
+    "acésulfame-K": r"ac[ée]sulfam",
     "aspartame": r"aspartame",
     "cyclamate": r"cyclamate",
     "saccharine": r"saccharine?\b",
@@ -59,11 +66,11 @@ SWEETENERS = {
 }
 # Same powders as ADDED, with the share printed next to them: "L-glutamine 3,5 %"
 ADDED_SHARE = re.compile(
-    r"\b(cr[ée]atine|glutamine|glycine|taurine|arginine|leucine|isoleucine|valine)\b[^,;%]{0,25}?\s(\d+(?:[.,]\d+)?)\s*%",
+    r"\b(cr[ée]atine|glutamine|glycine|taurine|arginine|leucine|isoleucine|valine|collag[èe]ne)\b[^,;%]{0,60}?[\s(](\d+(?:[.,]\d+)?)\s*%",
     re.IGNORECASE,
 )
 
-AMINOGRAM = re.compile(r"Leucine\s*:?\s*\d", re.IGNORECASE)
+AMINOGRAM = re.compile(r"Leucine\s*(?:\([^)]*\))?\s*:?\s*\d", re.IGNORECASE)
 MILK_ORIGIN = re.compile(
     r"\b(?:lait|whey|lactos[ée]rum|vaches)\b[^.]{0,60}\b(?:origine|provenan\w+|issue?s?|collect[ée]\w*|[ée]lev[ée]e?s)\b[^.]{0,40}"
     r"\b(?:France|fran[çc]ais\w*|Irlande|irlandais\w*|Allemagne|Pays-Bas|Danemark|Autriche|Europe|europ[ée]en\w*)\b",
@@ -71,11 +78,13 @@ MILK_ORIGIN = re.compile(
 )
 LAB_TESTS = re.compile(
     r"laboratoires?[^.]{0,30}ind[ée]pendant|unabh[äa]ngig\w*[^.]{0,20}labor|analyses? (?:microbiologique|m[ée]taux)"
-    r"|informed[ -]sport|cologne list|k[öo]lner liste",
+    r"|certificat sport protect|informed[ -]sport|cologne list|k[öo]lner liste",
     re.IGNORECASE,
 )
 
-OPEN_FOOD_FACTS_URL = "https://world.openfoodfacts.org/api/v2/search"
+# Labels read by hand on the shops whose pages a program cannot read, one per recipe. Facts of
+# read_page(), plus the page they come from and the date. To be read again when a recipe changes.
+LABELS = json.loads(Path(__file__).with_name("labels.json").read_text(encoding="utf-8"))
 
 
 def to_float(number: str) -> float:
@@ -131,10 +140,10 @@ def read_page(page: str) -> Dict[str, Any]:
         # Below 40 g it is the column of a serving, not of 100 g
         if 40 <= to_float(protein) <= 98:
             proteins.append(to_float(protein))
-            if sugar := SUGARS_IN_BRACKETS.search(between) or SUGARS.search(between):
+            if sugar := SUGARS_SECOND.search(between) or SUGARS_IN_BRACKETS.search(between) or SUGARS.search(between):
                 sugars.append(to_float(sugar[1]))
     return {
-        "source": "shop",
+        "read_on": date.today().isoformat(),
         "proteins": proteins,
         "sugars": sugars,
         "ingredients": (ingredients := find_ingredients(text)),
@@ -145,22 +154,10 @@ def read_page(page: str) -> Dict[str, Any]:
     }
 
 
-def read_open_food_facts(barcodes: List[str], user_agent: str) -> Dict[str, Dict[str, float]]:
-    """Protein and sugars per 100 g by barcode, from the open database (licence ODbL, to be credited)."""
-    response = requests.get(
-        OPEN_FOOD_FACTS_URL,
-        params={"code": ",".join(barcodes), "fields": "code,nutriments", "page_size": len(barcodes)},
-        headers={"User-Agent": user_agent},
-        timeout=30,
-    )
-    response.raise_for_status()
-    found = {}
-    for product in response.json()["products"]:
-        nutriments = product.get("nutriments", {})
-        protein = nutriments.get("proteins_100g")
-        if protein is not None and 40 <= protein <= 98:
-            found[product["code"]] = {"protein": protein, "sugars": nutriments.get("sugars_100g")}
-    return found
+def stored_label(url: str) -> Optional[Dict[str, Any]]:
+    """The label read by hand for this page, whatever the format: "zero-diet-whey-750-g" finds "zero-diet-whey"."""
+    recipe = re.sub(r"-\d+(?:-\d+)?-?k?g$", "", url.split("?")[0].rstrip("/"))
+    return LABELS.get(recipe)
 
 
 def rate(facts: Dict[str, Any]) -> Optional[Dict[str, Any]]:
@@ -180,10 +177,11 @@ def rate(facts: Dict[str, Any]) -> Optional[Dict[str, Any]]:
         composition.append([SUGAR_POINTS * max(0, 1 - median(sugars) / SUGAR_MAX), SUGAR_POINTS])
     added = sweeteners = None
     if ingredients:
+        # Square brackets hold the recipe of a creamer or of crunchy bits, only traces of the powder
+        ingredients = re.sub(r"\[[^\[\]]*\]", "", ingredients)
         added = names_found(ADDED, ingredients)
         # Next to whey it is another protein, mostly casein. Alone, some shops only mean whey by it
-        # (square brackets hold the recipe of a creamer, where it is only a trace)
-        if WHEY.search(ingredients) and MILK_PROTEIN.search(re.sub(r"\[[^\[\]]*\]", "", ingredients)):
+        if WHEY.search(ingredients) and MILK_PROTEIN.search(ingredients):
             added.append("protéines de lait")
         sweeteners = names_found(SWEETENERS, ingredients)
         if not sweeteners and re.search(r"[ée]dulcorant", ingredients, re.IGNORECASE):
@@ -191,23 +189,19 @@ def rate(facts: Dict[str, Any]) -> Optional[Dict[str, Any]]:
         composition.append([0 if added else PURITY_POINTS, PURITY_POINTS])
     points["composition"] = [sum(p for p, _ in composition), sum(m for _, m in composition)] if composition else None
 
-    # Judged only when the page itself could be read: a page we fail to read is not an opaque shop
-    transparency = None
-    if facts["source"] == "shop" or ingredients:
-        transparency = {
-            "ingredients": bool(ingredients),
-            "whey_type": bool(ingredients and WHEY_TYPE.search(ingredients)),
-            "aminogram": facts["aminogram"],
-            "milk_origin": facts["milk_origin"],
-            "lab_tests": facts["lab_tests"],
-        }
-    points["transparency"] = [FACT_POINTS * sum(transparency.values()), FACT_POINTS * 5] if transparency else None
+    transparency = {
+        "ingredients": bool(ingredients),
+        "whey_type": bool(ingredients and WHEY_TYPE.search(ingredients)),
+        "aminogram": facts["aminogram"],
+        "milk_origin": facts["milk_origin"],
+        "lab_tests": facts["lab_tests"],
+    }
+    points["transparency"] = [FACT_POINTS * sum(transparency.values()), FACT_POINTS * 5]
 
     known = [p for p in points.values() if p]
     return {
         "score": round(100 * sum(p for p, _ in known) / sum(m for _, m in known)),
-        "source": facts["source"],
-        "read_on": date.today().isoformat(),
+        "read_on": facts["read_on"],
         "points": {name: [round(p[0], 1), p[1]] if p else None for name, p in points.items()},
         "protein": {
             "value": round(protein, 1), "label": round(label_protein, 1),
@@ -218,5 +212,5 @@ def rate(facts: Dict[str, Any]) -> Optional[Dict[str, Any]]:
         "sweeteners": sweeteners,
         "transparency": transparency,
         # Protein, sugars and the five facts of transparency
-        "facts_read": 1 + bool(sugars) + (sum(transparency.values()) if transparency else 0),
+        "facts_read": 1 + bool(sugars) + sum(transparency.values()),
     }

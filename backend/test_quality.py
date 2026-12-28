@@ -2,7 +2,7 @@
 
 import unittest
 
-from core.quality_scorer import rate, read_page
+from core.quality_scorer import LABELS, rate, read_page, stored_label
 
 
 def page(ingredients, protein="80 g", sugars="2 g", more=""):
@@ -43,10 +43,36 @@ class QualityTest(unittest.TestCase):
         self.assertIsNone(score(PLAIN, protein=None))
         self.assertIsNone(score(PLAIN, protein="24 g"))  # a serving, not 100 g
         facts = read_page("<html><body><p>Une whey savoureuse</p></body></html>")
-        partial = rate({**facts, "source": "openfoodfacts", "proteins": [80], "sugars": [2]})
-        self.assertIsNone(partial["points"]["transparency"])
-        self.assertIsNone(partial["sweeteners"])
-        self.assertEqual((partial["score"], partial["facts_read"]), (65, 2))
+        partial = rate({**facts, "proteins": [80], "sugars": [2]})
+        self.assertEqual(partial["points"], {"protein": [24.0, 40], "composition": [12.0, 15], "transparency": [0, 30]})
+        self.assertEqual((partial["sweeteners"], partial["score"], partial["facts_read"]), (None, 42, 2))
+
+    def test_sugars_are_not_the_carbohydrates(self):
+        facts = read_page("<html><body><p>Glucides dont sucres 7,84 g 2,27 g Protéines 85,5 g</p></body></html>")
+        self.assertEqual((facts["proteins"], facts["sugars"]), ([85.5], [2.27]))
+
+    def test_advertising_is_not_an_ingredient_list(self):
+        text = ("Mélange-la à tes ingrédients pour un bon gâteau, pour des crêpes ou des gaufres, sans modifier leur "
+                "goût d'origine, et retrouve chaque jour un shake de protéine sans arôme.")
+        self.assertIsNone(read_page(f"<html><body><p>{text}</p></body></html>")["ingredients"])
+
+    def test_collagen_is_not_whey(self):
+        mixed = score("Hydrolysat de protéines sériques du lait (34 %), hydrolysat de collagène bovin (25 %), arômes.", "50 g")
+        self.assertEqual((mixed["added"], mixed["protein"]["value"]), (["collagène"], 25))
+        self.assertTrue(mixed["transparency"]["whey_type"])
+
+    def test_labels_read_by_hand(self):
+        shop = "https://www.prozis.com/fr/fr/prozis/"
+        self.assertIs(stored_label(shop + "zero-diet-whey-750-g?x=1"), LABELS[shop + "zero-diet-whey"])
+        self.assertIsNone(stored_label(shop + "autre-whey-750-g"))
+        for url, facts in LABELS.items():
+            with self.subTest(url):
+                self.assertIs(stored_label(url), facts)
+                quality = rate(facts)
+                self.assertTrue(quality["transparency"]["whey_type"] and quality["sweeteners"])
+                self.assertTrue(all(40 <= p <= 98 for p in facts["proteins"]) and all(0 <= s <= 15 for s in facts["sugars"]))
+        creamy = rate(LABELS["https://www.esn.com/products/designer-protein-extra-creamy"])
+        self.assertEqual(creamy["added"], ["protéines de lait"])  # Calciumcaseinat
 
 
 if __name__ == "__main__":

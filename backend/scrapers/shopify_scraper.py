@@ -8,13 +8,13 @@ import html
 import re
 import time
 import requests
-from typing import List
+from typing import Any, Dict, List, Optional
 from .base_scraper import BaseScraper, ScrapedProduct, ProductVariant
 
 try:
-    from core.quality_scorer import rate, read_open_food_facts, read_page
+    from core.quality_scorer import read_page, stored_label
 except ImportError:
-    from backend.core.quality_scorer import rate, read_open_food_facts, read_page
+    from backend.core.quality_scorer import read_page, stored_label
 
 
 USER_AGENT = "NutriDeals/1.0 (price comparison)"
@@ -36,8 +36,6 @@ class ShopifyScraper(BaseScraper):
 
     # Which product pages of the sitemap are worth opening
     CANDIDATE_PATTERN = re.compile(r'whey|prot|isol|hydroly|lacto', re.IGNORECASE)
-
-    BARCODES_PER_PRODUCT = 15
 
     def __init__(self, brand_name: str, base_url: str):
         super().__init__(brand_name=brand_name, base_url=base_url)
@@ -135,7 +133,6 @@ class ShopifyScraper(BaseScraper):
                         weight_kg=weight_kg,
                         price_per_kg=self.calculate_price_per_kg(price, weight_kg),
                         sku=var.get("sku"),
-                        barcode=var.get("barcode"),
                         available=var["available"],
                         url=f"{product_url}?variant={var['id']}",
                     )
@@ -155,47 +152,20 @@ class ShopifyScraper(BaseScraper):
 
         return parsed_products
 
-    def scrape(self) -> List[ScrapedProduct]:
-        products = super().scrape()
-        self.add_quality(products)
-        return products
-
-    def add_quality(self, products: List[ScrapedProduct]):
+    def read_label(self, product: ScrapedProduct) -> Optional[Dict[str, Any]]:
         """
-        Rates each whey from the label on its page, or from Open Food Facts when the page has no
-        nutrition table. A failure only leaves the product without a new score: prices come first.
+        The label on the product page, or the one read by hand when the page shows no nutrition
+        table to programs. A failure only costs the score: prices come first.
         """
-        facts = {}
-        for product in products:
-            try:
-                response = self.request("GET", product.url)
-                response.raise_for_status()
-                facts[product.url] = read_page(response.text)
-            except Exception as e:
-                print(f"[{self.brand_name}] {product.title} : étiquette illisible ({e})")
-
-        # The database answers a few anonymous calls only, so ask once for the whole shop
-        barcodes = {
-            product.url: [v.barcode for v in product.variants if v.barcode][:self.BARCODES_PER_PRODUCT]
-            for product in products if product.url in facts and not facts[product.url]["proteins"]
-        }
-        if wanted := [barcode for codes in barcodes.values() for barcode in codes]:
-            try:
-                found = read_open_food_facts(wanted, USER_AGENT)
-                for url, codes in barcodes.items():
-                    flavours = [found[code] for code in codes if code in found]
-                    facts[url].update(
-                        source="openfoodfacts",
-                        proteins=[f["protein"] for f in flavours],
-                        sugars=[f["sugars"] for f in flavours if f["sugars"] is not None],
-                    )
-            except Exception as e:
-                print(f"[{self.brand_name}] Open Food Facts illisible ({e})")
-
-        for product in products:
-            if product.url in facts:
-                product.quality = rate(facts[product.url])
-        print(f"[{self.brand_name}] {sum(bool(p.quality) for p in products)} product(s) rated out of {len(products)}.")
+        try:
+            response = self.request("GET", product.url)
+            response.raise_for_status()
+            facts = read_page(response.text)
+            if facts["proteins"]:
+                return facts
+        except Exception as e:
+            print(f"[{self.brand_name}] {product.title} : fiche illisible ({e})")
+        return stored_label(product.url)
 
 
 class UcpScraper(ShopifyScraper):
@@ -224,8 +194,8 @@ class UcpScraper(ShopifyScraper):
             raise RuntimeError(f"{self.base_url} : réponse UCP inattendue ({str(response)[:200]})")
         return content
 
-    def add_quality(self, products: List[ScrapedProduct]):
-        """No score: this service gives neither the label nor the barcodes."""
+    # This service does not give the label
+    read_label = BaseScraper.read_label
 
     def fetch_data(self) -> List[dict]:
         found = self.call("search_catalog", query="whey", pagination={"limit": 100}).get("products", [])
