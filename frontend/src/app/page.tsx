@@ -153,7 +153,8 @@ export default function HomePage() {
 
       <footer className="border-t border-line py-5 px-4 text-center text-xs text-gray-400">
         NutriDeals © 2026. Prix au kilo calculé sur les formats en stock jusqu&apos;à 4 kg.{' '}
-        <Link href="/notation" className="underline hover:text-white">Comment on note la qualité</Link>
+        <Link href="/notation" className="underline hover:text-white">Comment on note la qualité</Link>.{' '}
+        <Link href="/mentions-legales" className="underline hover:text-white">Mentions légales</Link>
       </footer>
     </div>
   );
