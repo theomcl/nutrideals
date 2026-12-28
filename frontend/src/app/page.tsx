@@ -3,7 +3,7 @@
 import React, { useEffect, useState, useMemo } from 'react';
 import Link from 'next/link';
 import { Search } from 'lucide-react';
-import { supabase, Product } from '../lib/supabase';
+import type { Product } from '../lib/supabase';
 import { Header } from '../components/Header';
 import { ProductList } from '../components/ProductList';
 import { ProductSheet } from '../components/ProductSheet';
@@ -35,25 +35,10 @@ export default function HomePage() {
   const [noSweetener, setNoSweetener] = useState<boolean>(false);
   const [selected, setSelected] = useState<Family | null>(null);
 
-  // Fetch data from Supabase with API fallback
   useEffect(() => {
     async function loadData() {
       setIsLoading(true);
       try {
-        // Attempt 1: Fetch via Supabase JS Client
-        const { data: supaData, error } = await supabase
-          .from('products')
-          .select('*, product_variants(*)')
-          .eq('category', 'whey')
-          .order('min_price_per_kg', { ascending: true, nullsFirst: false });
-
-        if (!error && supaData && supaData.length > 0) {
-          setProducts(supaData as Product[]);
-          setIsLoading(false);
-          return;
-        }
-
-        // Attempt 2: Fallback to Next.js API Route (direct DB connection)
         const res = await fetch('/api/products');
         const json = await res.json();
 

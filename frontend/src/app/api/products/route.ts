@@ -57,10 +57,15 @@ export async function GET() {
 
     const result = await pool.query(query);
 
-    return NextResponse.json({ success: true, count: result.rowCount, data: result.rows });
-  } catch (error: any) {
+    return NextResponse.json(
+      { success: true, count: result.rowCount, data: result.rows },
+      // Prices change once a day: the host answers most visits without asking the database
+      { headers: { 'Cache-Control': 'public, s-maxage=3600, stale-while-revalidate=86400' } }
+    );
+  } catch (error) {
+    // The details stay in the server log: they can name the database host and user
     console.error('[API Products Error]:', error);
-    return NextResponse.json({ success: false, error: error.message }, { status: 500 });
+    return NextResponse.json({ success: false, error: 'Catalogue indisponible' }, { status: 500 });
   } finally {
     await pool.end();
   }
