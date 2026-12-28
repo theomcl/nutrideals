@@ -7,12 +7,14 @@ from unittest.mock import Mock, patch
 
 os.environ["DATABASE_URL"] = "sqlite:///unused.db"  # set before the import: never the real database
 
+import requests
 from sqlalchemy import create_engine
 from sqlalchemy.orm import Session
 
 from core.database import Base, PriceHistoryDB, ProductDB, ProductVariantDB, save_scraped_products
 from scrapers.base_scraper import ProductVariant, ScrapedProduct
-from scrapers.shopify_scraper import ShopifyScraper
+from scrapers.custom_scraper import ProzisScraper
+from scrapers.shopify_scraper import ShopifyScraper, UcpScraper
 
 
 def product(brand, n, price=30.0, variants=("Vanille",)):
@@ -75,17 +77,106 @@ class CollecteTest(unittest.TestCase):
         self.assertEqual([float(r.price) for r in rows if "A.test/1" in r.variant_url], [30.0, 25.0])
         self.assertEqual([float(r.price) for r in rows if "A.test/0" in r.variant_url], [30.0])  # product gone, history kept
 
+
+
+def answer(content="", status=200):
+    return Mock(status_code=status, text=content, **{"json.return_value": content})
+
+
+SITEMAP_INDEX = "<loc>https://x.test/sitemap_products_1.xml?from=1&amp;to=2</loc>"
+
+
+def sitemap(*products):
+    return "".join(
+        f"<url><loc>https://x.test/{handle}</loc><image:image><image:title>{title}</image:title></image:image></url>"
+        for handle, title in products
+    )
+
+
+@patch("scrapers.shopify_scraper.time.sleep", Mock())
+class BoutiquesTest(unittest.TestCase):
+    def scraper(self, *answers, cls=ShopifyScraper):
+        scraper = cls("X", "https://x.test")
+        scraper.session = Mock(**{"request.side_effect": answers})
+        return scraper
+
+    def test_sitemap_gives_each_candidate_once(self):
+        scraper = self.scraper(answer(SITEMAP_INDEX), answer(sitemap(
+            ("products/designer", "Designer Whey &amp; Co"), ("en/products/designer", "Designer Whey"),
+            ("products/shaker", "Protein Shaker"), ("products/magnesium", "Magnésium"),
+            ("products/foreign-whey", "Whey"),
+        )), answer({"title": "Designer Whey"}), answer(status=404))
+        self.assertEqual(scraper.fetch_data(), [{"title": "Designer Whey"}])
+        self.assertEqual(scraper.session.request.call_args_list[1].args[1], "https://x.test/sitemap_products_1.xml?from=1&to=2")
+
     def test_unreadable_page_is_not_the_end_of_the_catalogue(self):
-        scraper = ShopifyScraper("X", "https://example.test")
-        full_page = Mock(status_code=200, **{"json.return_value": {"products": [{}] * 50}})
-        empty_page = Mock(status_code=200, **{"json.return_value": {"products": []}})
-        with patch("scrapers.shopify_scraper.time.sleep"):
-            scraper.session = Mock(headers={}, **{"get.side_effect": [full_page, empty_page]})
-            self.assertEqual(len(scraper.fetch_data()), 50)
-            for failures in ([Mock(status_code=403)], [Mock(status_code=429)] * 4, [OSError("réseau")] * 4):
-                scraper.session = Mock(headers={}, **{"get.side_effect": [full_page, *failures]})
-                with self.assertRaises(RuntimeError):
-                    scraper.fetch_data()
+        whey = answer(sitemap(("products/whey", "Whey")))
+        for answers in (
+            [answer(status=403)], [answer(status=429)] * 4, [requests.ConnectionError("réseau")] * 4,
+            [answer(SITEMAP_INDEX), answer("")], [answer(SITEMAP_INDEX), whey, answer(status=403)],
+        ):
+            with self.assertRaises(RuntimeError):
+                self.scraper(*answers).fetch_data()
+        busy = self.scraper(answer(status=429), answer(SITEMAP_INDEX), whey, answer({"title": "Whey"}))
+        self.assertEqual(len(busy.fetch_data()), 1)
+
+    def test_ucp_reads_every_flavour(self):
+        def variant(n, title, amount, currency="EUR"):
+            return {"id": f"gid://shopify/ProductVariant/{n}", "title": title, "availability": {"available": n == 1},
+                    "price": {"amount": amount, "currency": currency}, "list_price": {"amount": 7095, "currency": currency}}
+
+        def ucp(**content):
+            return answer({"result": {"structuredContent": content}})
+
+        whey = {"id": "gid://shopify/Product/9", "title": "Whey Native", "handle": "whey-native", "description": {},
+                "options": [{"name": "Saveur", "values": [{"label": "Vanille"}, {"label": "Nature"}]}]}
+        found = ucp(products=[whey, {"title": "Créatine"}])
+        scraper = self.scraper(found, ucp(product={"variants": [variant(1, "Vanille / 1.00 kg", 6395)]}),
+                               ucp(product={"variants": [variant(2, "Nature / 500 g", 3495)]}), cls=UcpScraper)
+        product, = scraper.scrape()
+        self.assertEqual(product.url, "https://x.test/products/whey-native")
+        self.assertEqual([(v.id, v.price, v.compare_at_price, v.price_per_kg, v.available) for v in product.variants],
+                         [("1", 63.95, 70.95, 63.95, True), ("2", 34.95, 70.95, 69.9, False)])
+
+        dollars = ucp(product={"variants": [variant(1, "Vanille", 6395, "USD")]})
+        for answers in ([ucp(products=[])], [answer({"error": {"code": -32603}})], [found, dollars, dollars]):
+            with self.assertRaises(RuntimeError):
+                self.scraper(*answers, cls=UcpScraper).fetch_data()
+
+    def test_prozis_keeps_its_own_tubs_only(self):
+        def result(title, price, source="prozis.com", **more):
+            return {"title": title, "source": source, "extracted_price": price, "product_id": title,
+                    "product_token": title, **more}
+
+        def store(title, price, name="prozis.com", details="En stock en ligne", **more):
+            return {"name": name, "title": title, "link": f"https://{name}/{title}", "extracted_price": price,
+                    "details_and_offers": [details], **more}
+
+        search = {"shopping_results": [
+            result("Prozis Zero Diet Whey", 49.99), result("Prozis Zero Diet Whey", 49.99),
+            result("Prozis Real Whey", 39.51, "Autre", multiple_sources=True), result("Autre Whey", 20, "Autre"),
+            result("100% Whey Prime + Creatine 907g", 36.5), result("Prozis Clear Whey", 4.29),
+        ]}
+        offers = {
+            "Prozis Zero Diet Whey": [store("Zero Diet Whey 750 g", 49.99, original_price="1 059,99 €"),
+                                      store("Zero Diet Whey 750 g", 10, name="revendeur.fr")],
+            "Prozis Real Whey": [store("100% Real Whey 1000 g", 30.99, details="Non disponible en ligne"),
+                                 store("Real Whey Sachet 25 g", 2), store("Real Whey", 9)],
+        }
+
+        def call(capability, **options):
+            if capability == "products/search":
+                return search
+            return {"product": {"stores": offers[options["product_token"]], "thumbnails": ["image"]}}
+
+        scraper = ProzisScraper()
+        with patch.object(scraper, "call", side_effect=call) as calls:
+            products = scraper.scrape()
+        self.assertEqual(calls.call_count, 4)  # two searches, two products: each one costs credits
+        self.assertEqual([(p.title, p.min_price_per_kg, p.variants[0].compare_at_price, p.variants[0].available) for p in products],
+                         [("Zero Diet Whey - 750 g", 66.65, 1059.99, True), ("100% Real Whey - 1000 g", 30.99, None, False)])
+        with patch.object(scraper, "call", return_value={"shopping_results": []}), self.assertRaises(RuntimeError):
+            scraper.fetch_data()
 
 
 if __name__ == "__main__":
