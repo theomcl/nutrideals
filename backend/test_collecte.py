@@ -165,40 +165,35 @@ class BoutiquesTest(unittest.TestCase):
             with self.assertRaises(RuntimeError):
                 self.scraper(*answers, cls=UcpScraper).fetch_data()
 
-    def test_prozis_keeps_its_own_tubs_only(self):
-        def result(title, price, source="prozis.com", **more):
-            return {"title": title, "source": source, "extracted_price": price, "product_id": title,
-                    "product_token": title, **more}
+    def test_prozis_keeps_its_tubs_at_the_price_paid(self):
+        def card(title, price, old="", label=""):
+            crossed = f'<span class="price crossed">{old}</span>' if old else ""
+            return (f'<a class="product-card list-item" href="/fr/fr/prozis/{title.replace(" ", "-")}"><img src="https://x.test/i">'
+                    f'<p>{label}</p><span class="price">{price}</span>{crossed}<div class="card-name">{title}</div></a>')
 
-        def store(title, price, name="prozis.com", details="En stock en ligne", **more):
-            return {"name": name, "title": title, "link": f"https://{name}/{title}", "extracted_price": price,
-                    "details_and_offers": [details], **more}
+        def category(*cards, total=None):
+            page = f'<body>{"".join(cards)}<script>{{"pagination":{{"total":{total or len(cards)},"pageSize":48}}}}</script></body>'
+            return answer({"data": {"rawHtml": page, "metadata": {"statusCode": 200}}})
 
-        search = {"shopping_results": [
-            result("Prozis Zero Diet Whey", 49.99), result("Prozis Zero Diet Whey", 49.99),
-            result("Prozis Real Whey", 39.51, "Autre", multiple_sources=True), result("Autre Whey", 20, "Autre"),
-            result("100% Whey Prime + Creatine 907g", 36.5), result("Prozis Clear Whey", 4.29),
-        ]}
-        offers = {
-            "Prozis Zero Diet Whey": [store("Zero Diet Whey 750 g", 49.99, original_price="1 059,99 €"),
-                                      store("Zero Diet Whey 750 g", 10, name="revendeur.fr")],
-            "Prozis Real Whey": [store("100% Real Whey 1000 g", 30.99, details="Non disponible en ligne"),
-                                 store("Real Whey Sachet 25 g", 2), store("Real Whey", 9)],
-        }
+        whey = card("Real Whey 907g", "€34.99", "€1,049.99")
+        pages = [
+            category(whey, card("Whey Prime 1000 g", "€30.99", label="INDISPONIBLE"), card("Sachet Real Whey 30g x 3", "€6.99")),
+            category(whey, card("Real Whey 907g Opportunity", "€25.00", "€49.99"), card("Whey + Creatine 907g", "€33.59")),
+            category(card("Clear Whey Isolate - Cola 500 g", "€27.99"), card("Xtreme Whey - ULTIMATE SERIES 1814g", "€62.39")),
+        ]
+        with patch("scrapers.custom_scraper.requests.post", side_effect=pages) as post:
+            products = ProzisScraper().scrape()
+        self.assertEqual(post.call_count, 3)  # each call costs a credit
+        self.assertEqual([(p.title, p.variants[0].price, p.variants[0].compare_at_price, p.variants[0].available) for p in products], [
+            ("Real Whey - 907g", 34.99, 1049.99, True), ("Whey Prime - 1000 g", 30.99, None, False),
+            ("Clear Whey Isolate - 500 g Cola", 27.99, None, True), ("Xtreme Whey ULTIMATE SERIES - 1814g", 62.39, None, True),
+        ])
+        self.assertEqual(products[0].url, "https://www.prozis.com/fr/fr/prozis/Real-Whey-907g")
 
-        def call(capability, **options):
-            if capability == "products/search":
-                return search
-            return {"product": {"stores": offers[options["product_token"]], "thumbnails": ["image"]}}
-
-        scraper = ProzisScraper()
-        with patch.object(scraper, "call", side_effect=call) as calls:
-            products = scraper.scrape()
-        self.assertEqual(calls.call_count, 4)  # two searches, two products: each one costs credits
-        self.assertEqual([(p.title, p.min_price_per_kg, p.variants[0].compare_at_price, p.variants[0].available) for p in products],
-                         [("Zero Diet Whey - 750 g", 66.65, 1059.99, True), ("100% Real Whey - 1000 g", 30.99, None, False)])
-        with patch.object(scraper, "call", return_value={"shopping_results": []}), self.assertRaises(RuntimeError):
-            scraper.fetch_data()
+        blocked = answer({"data": {"rawHtml": "", "metadata": {"statusCode": 403}}})
+        for page in (category(whey, total=2), category(), blocked, answer("quota", status=402), category(card("Whey 900g", ""))):
+            with patch("scrapers.custom_scraper.requests.post", return_value=page), self.assertRaises(RuntimeError):
+                ProzisScraper().scrape()
 
 
 if __name__ == "__main__":

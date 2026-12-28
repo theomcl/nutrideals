@@ -2,7 +2,7 @@
 
 import React, { useEffect, useRef, useState } from 'react';
 import { ExternalLink, X } from 'lucide-react';
-import { Family, formatPrice, formatWeight, pricePerProteinKg } from '../lib/catalogue';
+import { FLAVOR_UNKNOWN, Family, formatPrice, formatWeight, pricePerProteinKg } from '../lib/catalogue';
 import { QualitySection } from './QualitySection';
 
 interface ProductSheetProps {
@@ -27,7 +27,7 @@ export const ProductSheet: React.FC<ProductSheetProps> = ({ family, ratedCount, 
   const offers = family.offers.filter((offer) => offer.weight_kg === weight);
   const best = offers[0]; // offers are sorted, in stock and cheapest first
   const inStock = offers.filter((offer) => offer.available);
-  const soldOut = offers.filter((offer) => !offer.available);
+  const soldOut = offers.filter((offer) => !offer.available && offer.flavorLabel !== FLAVOR_UNKNOWN);
   const { product } = best;
   const proteinPrice = pricePerProteinKg(best, family.quality);
 
@@ -109,8 +109,10 @@ export const ProductSheet: React.FC<ProductSheetProps> = ({ family, ratedCount, 
         <QualitySection family={family} ratedCount={ratedCount} />
 
         <section>
-          <h3 className="text-sm font-semibold text-gray-200 mb-2">Goûts en stock ({inStock.length})</h3>
-          {inStock.length === 0 && <p className="text-sm text-gray-400">Aucun goût en stock dans ce format.</p>}
+          <h3 className="text-sm font-semibold text-gray-200 mb-2">
+            {inStock.some((offer) => offer.flavorLabel === FLAVOR_UNKNOWN) ? 'En stock' : `Goûts en stock (${inStock.length})`}
+          </h3>
+          {inStock.length === 0 && <p className="text-sm text-gray-400">Ce format est en rupture de stock.</p>}
           <ul className="divide-y divide-line">
             {inStock.map((offer) => (
               <li key={offer.id}>

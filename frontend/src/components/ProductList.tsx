@@ -1,6 +1,6 @@
 import React from 'react';
 import { ExternalLink } from 'lucide-react';
-import { Family, formatPrice, formatWeight, pricePerProteinKg, scoreWord } from '../lib/catalogue';
+import { FLAVOR_UNKNOWN, Family, formatPrice, formatWeight, pricePerProteinKg, scoreWord } from '../lib/catalogue';
 
 interface ProductListProps {
   families: Family[];
@@ -16,7 +16,7 @@ export const ProductList: React.FC<ProductListProps> = ({ families, onSelect }) 
       const proteinPrice = pricePerProteinKg(best, quality);
       const buyable = offers.filter((offer) => offer.available);
       const formats = new Set(buyable.map((offer) => offer.weight_kg)).size;
-      const flavors = new Set(buyable.map((offer) => offer.flavorLabel)).size;
+      const flavors = new Set(buyable.map((offer) => offer.flavorLabel));
 
       return (
         <li
@@ -45,13 +45,18 @@ export const ProductList: React.FC<ProductListProps> = ({ families, onSelect }) 
               {family.name}
             </button>
             <p className="text-xs text-gray-400">
-              {best.available ? (
+              {!best.available ? (
+                'En rupture de stock'
+              ) : flavors.has(FLAVOR_UNKNOWN) ? (
                 <>
-                  <span className="hidden sm:inline">{plural(formats, 'format')}, </span>
-                  {plural(flavors, 'goût')} en stock
+                  <span className="hidden sm:inline">{plural(formats, 'format')} en stock</span>
+                  <span className="sm:hidden">En stock</span>
                 </>
               ) : (
-                'En rupture de stock'
+                <>
+                  <span className="hidden sm:inline">{plural(formats, 'format')}, </span>
+                  {plural(flavors.size, 'goût')} en stock
+                </>
               )}
               <span className="block sm:hidden">
                 {quality ? `${scoreWord(quality.score)}, ${quality.score}/100` : 'Qualité non notée'}

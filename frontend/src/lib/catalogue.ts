@@ -22,6 +22,9 @@ export type SortKey = 'price' | 'score' | 'value';
 // Bulk formats above this weight never set the displayed price (same rule as the scraper)
 const MAX_REFERENCE_WEIGHT_KG = 4;
 
+/** Some shops, like Prozis, are read without the flavours of each tub. */
+export const FLAVOR_UNKNOWN = 'Goûts à voir en boutique';
+
 const WEIGHT = /\d\s*k?g\b/i;
 
 /** "Iso Whey Zero - 908 g Panettone" gives ["Iso Whey Zero", "Panettone"]. */
@@ -35,7 +38,7 @@ function flavorLabel(variant: ProductVariant, titleExtra: string): string {
     .split(' / ')
     .filter((part) => !WEIGHT.test(part))
     .join(' / ');
-  const label = flavor || titleExtra || 'Goût unique';
+  const label = flavor || titleExtra || FLAVOR_UNKNOWN;
   return label.charAt(0).toUpperCase() + label.slice(1);
 }
 

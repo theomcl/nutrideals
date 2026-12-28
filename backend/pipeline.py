@@ -7,7 +7,6 @@ displays clean summary, and persists validated dataset into Supabase.
 import sys
 import time
 from collections import Counter
-from datetime import date
 from typing import List, Dict, Any
 from scrapers.base_scraper import ScrapedProduct
 from scrapers.shopify_scraper import ShopifyScraper, UcpScraper, SHOPIFY_BRANDS
@@ -46,14 +45,12 @@ class NutriDealsPipeline:
             except Exception as e:
                 print(f"[{brand['name']}] Error running scraper: {e}")
 
-        # 2. Prozis, twice a week. Left out of `brands` on other days, so its products are not touched
-        print("\n--- Phase 2: Prozis (Google Shopping offers) ---")
+        # 2. Prozis. Left out of `brands` without a key, so its products are not touched
+        print("\n--- Phase 2: Prozis (category pages, through Firecrawl) ---")
         brands = [brand["name"] for brand in SHOPIFY_BRANDS]
         prozis_scraper = ProzisScraper()
         if not prozis_scraper.api_key:
             print("::warning::Prozis : FIRECRAWL_API_KEY absente, marque non collectée")
-        elif date.today().weekday() not in ProzisScraper.DAYS:
-            print("[Prozis] Collected on Mondays and Thursdays only.")
         else:
             brands.append("Prozis")
             try:

@@ -28,7 +28,7 @@ test('one family per whey, with readable flavours', () => {
   ]);
   assert.deepEqual(families.map((f) => [f.name, f.offers.map((o) => o.flavorLabel)]), [
     ['Iso Whey', ['Fraise', 'Panettone']],
-    ['Iso Whey Black', ['Chocolat', 'Goût unique']],
+    ['Iso Whey Black', ['Chocolat', 'Goûts à voir en boutique']],
   ]);
 });
 

@@ -228,5 +228,205 @@
     "aminogram": true,
     "milk_origin": false,
     "lab_tests": false
+  },
+  "https://www.prozis.com/fr/fr/prozis/whey-protein-freakin-good": {
+    "read_on": "2026-12-28",
+    "proteins": [63.0],
+    "sugars": [11.0],
+    "ingredients": "Mélange de Protéines (89 %) (Concentré de Protéines de LACTOSÉRUM, Isolat de Protéines de LACTOSÉRUM), NOISETTES Grillées, Arômes , Cacao Maigre en Poudre (Cacao Maigre en Poudre, Correcteur d'Acidité (Carbonates de Potassium)), Préparation à Base d'Huile de Palme (LAIT), Épaississants (Gomme Guar, Gomme Xanthane), Édulcorant (Sucralose), Sel, Émulsifiant (Lécithines)",
+    "added_share": 0,
+    "aminogram": true,
+    "milk_origin": false,
+    "lab_tests": false
+  },
+  "https://www.prozis.com/fr/fr/prozis/whey-protein-fusion": {
+    "read_on": "2026-12-28",
+    "proteins": [73.0],
+    "sugars": [2.6],
+    "ingredients": "MultiProtein Fusion (83%) (Concentré de Protéines de LACTOSÉRUM, Caséinate de Calcium (LAIT), Peptiplus® XB (Collagène Hydrolysé), Isolat de Protéines de LACTOSÉRUM, Hydrolysat de Protéines de LACTOSÉRUM, Émulsifiant (Lécithines (SOJA))), Créatine Monohydratée, Arômes , Croustillants de Soja au Cacao [Isolat de Protéines de SOJA, Amidon, Cacao Maigre en Poudre, Correcteur d'Acidité (Hydroxyde de Sodium)], Cacao Maigre en Poudre, Vitamines (Acide L-Ascorbique, Acétate de DL-alpha-Tocophéryle, Nicotinamide, Acétate de Rétinyle, D-Pantothénate de Calcium, Cholécalciférol, Chlorhydrate de Pyridoxine, Chlorhydrate de Thiamine , Riboflavine, Acide Ptéroylmonoglutamique, D-Biotine, Cyanocobalamine), Complexe Multi-Enzyme DigeZyme® (alpha-Amylase, Protéase Neutre, Cellulase, Lactase, Lipase), Édulcorant (Sucralose)",
+    "added_share": 10.0,
+    "aminogram": true,
+    "milk_origin": false,
+    "lab_tests": false
+  },
+  "https://www.prozis.com/fr/fr/prozis/supreme-whey-protein": {
+    "read_on": "2026-12-28",
+    "proteins": [79.0],
+    "sugars": [4.1],
+    "ingredients": "Supreme Protein Matrix (93%) (Concentré de Protéines de LACTOSÉRUM, Caséinate de Calcium (LAIT), Émulsifiant (Lécithines)), Arômes , Croustillants de Soja au Cacao [Isolat de Protéines de SOJA, Amidon, Cacao Maigre en Poudre, Correcteur d'Acidité (Hydroxyde de Sodium)], Cacao Maigre en Poudre, Sel, Épaississant (Gomme Xanthane), Édulcorants (Sucralose , Acésulfame-K), Complexe Multi-Enzyme DigeZyme® (alpha-Amylase, Protéase Neutre, Cellulase, Lactase, Lipase)",
+    "added_share": 0,
+    "aminogram": true,
+    "milk_origin": false,
+    "lab_tests": false
+  },
+  "https://www.prozis.com/fr/fr/prozis/natural-real-whey-isolate": {
+    "read_on": "2026-12-28",
+    "proteins": [85.0],
+    "sugars": [1.8],
+    "ingredients": "Isolat de Protéines de LACTOSÉRUM (97 %) (contient Émulsifiant (Lécithines)), Arômes Naturels, Édulcorant (Glycosides de Stéviol issus de Stevia (0,2 %))",
+    "added_share": 0,
+    "aminogram": true,
+    "milk_origin": false,
+    "lab_tests": false
+  },
+  "https://www.prozis.com/fr/fr/prozis/whey-hydro-isolate-clear-black-series": {
+    "read_on": "2026-12-28",
+    "proteins": [80.0],
+    "sugars": [0.0],
+    "ingredients": "HiXPB Clear Black Series (96 %) (Isolat de Protéine de LACTOSÉRUM Hydrolysé, Peptides de Collagène Hydrolysé, Créatine Monohydratée, L-Histidine), Arômes , Colorant (Caroténoïdes), Huile de Colza , Antimoussant (Dioxyde de Silicium), Vitamines (Acétate de Rétinyle, Cholécalciférol, Acétate de DL-alpha-Tocophéryle, Acide L-Ascorbique, Chlorhydrate de Thiamine , Riboflavine, Nicotinamide, Chlorhydrate de Pyridoxine, Acide Ptéroylmonoglutamique, D-Biotine, D-Pantothénate de Calcium, Cyanocobalamine), Édulcorant (Sucralose), Complexe Multi-Enzyme DigeZyme® (alpha-Amylase, Protéase Neutre, Cellulase, Lactase, Lipase), CoreBiotic X (Culture Bactérienne Active (Bacillus subtilis), Lactiplantibacillus plantarum L-137 inactivé par la chaleur)",
+    "added_share": 4.4,
+    "aminogram": true,
+    "milk_origin": false,
+    "lab_tests": false
+  },
+  "https://www.prozis.com/fr/fr/prozis/whey-hydro-isolate-black-series": {
+    "read_on": "2026-12-28",
+    "proteins": [81.0],
+    "sugars": [1.6],
+    "ingredients": "TRICore Protein Matrix (95 %) (Caséinate de Calcium (LAIT), Peptides de Collagène Hydrolysé, Isolat de Protéines de LACTOSÉRUM, Concentré de Protéines de LACTOSÉRUM, Créatine Monohydratée, Hydrolysat de Protéines de LACTOSÉRUM, Émulsifiant (Lécithines (SOJA))), Arômes , Cacao Maigre en Poudre, Croustillants de Soja au Cacao [Isolat de Protéines de SOJA, Amidon, Cacao Maigre en Poudre, Correcteur d'Acidité (Hydroxyde de Sodium)], Épaississant (Gomme Xanthane), Vitamines (Acide L-Ascorbique, Acétate de DL-alpha-Tocophéryle, Nicotinamide, Acétate de Rétinyle, D-Pantothénate de Calcium, Cholécalciférol, Chlorhydrate de Pyridoxine, Chlorhydrate de Thiamine , Riboflavine, Acide Ptéroylmonoglutamique, D-Biotine, Cyanocobalamine), Complexe Multi-Enzyme DigeZyme® (alpha-Amylase, Protéase Neutre, Cellulase, Lactase, Lipase), Édulcorant (Sucralose), CoreBiotic X (Culture Bactérienne Active (Bacillus subtilis), Lactiplantibacillus plantarum L-137 inactivé par la chaleur)",
+    "added_share": 4.8,
+    "aminogram": true,
+    "milk_origin": false,
+    "lab_tests": false
+  },
+  "https://www.prozis.com/fr/fr/prozis/natural-real-whey-protein": {
+    "read_on": "2026-12-28",
+    "proteins": [75.0],
+    "sugars": [5.2],
+    "ingredients": "Concentré de Protéines de LACTOSÉRUM (96 %) (contient Émulsifiant (Lécithines)), Arômes Naturels, Croustillants de Soja au Cacao [Isolat de Protéines de SOJA, Amidon, Cacao Maigre en Poudre, Correcteur d'Acidité (Hydroxyde de Sodium)], Cacao Maigre en Poudre (contient Correcteur d'Acidité (Carbonates de Potassium)), Édulcorant (Glycosides de Stéviol issus de Stevia)",
+    "added_share": 0,
+    "aminogram": true,
+    "milk_origin": false,
+    "lab_tests": false
+  },
+  "https://www.prozis.com/fr/fr/prozis/whey-hydro-isolate-pro-black-series": {
+    "read_on": "2026-12-28",
+    "proteins": [86.0],
+    "sugars": [1.7],
+    "ingredients": "iXPB PRO (95 %) (Caséinate de Calcium (LAIT), Peptides de Collagène Hydrolysé, Isolat de Protéines de LACTOSÉRUM, Concentré de Protéines de LACTOSÉRUM, Hydrolysat de Protéines de LACTOSÉRUM, Émulsifiant (Lécithines (SOJA))), Arômes , Cacao Maigre en Poudre, Croustillants de Soja au Cacao [Isolat de Protéines de SOJA, Amidon, Cacao Maigre en Poudre, Correcteur d'Acidité (Hydroxyde de Sodium)], Épaississant (Gomme Xanthane), Vitamines (Acide L-Ascorbique, Acétate de DL-alpha-Tocophéryle, Nicotinamide, Acétate de Rétinyle, D-Pantothénate de Calcium, Cholécalciférol, Chlorhydrate de Pyridoxine, Chlorhydrate de Thiamine , Riboflavine, Acide Ptéroylmonoglutamique, D-Biotine, Cyanocobalamine), Complexe Multi-Enzyme DigeZyme® (alpha-Amylase, Protéase Neutre, Cellulase, Lactase, Lipase), Édulcorant (Sucralose), CoreBiotic X (Culture Bactérienne Active (Bacillus subtilis), Lactiplantibacillus plantarum L-137 inactivé par la chaleur)",
+    "added_share": 0,
+    "aminogram": true,
+    "milk_origin": false,
+    "lab_tests": false
+  },
+  "https://www.prozis.com/fr/fr/prozis/clear-whey-isolate-fruits-rouges": {
+    "read_on": "2026-12-28",
+    "proteins": [82.0],
+    "sugars": [1.6],
+    "ingredients": "Isolat de Protéines de LACTOSÉRUM Hydrolysé (Isolat de Protéines de LACTOSÉRUM Hydrolysé (96 %), Correcteur d'Acidité (Acide Phosphorique)), Arômes , Colorant (Rouge de Betterave), Édulcorants (Sucralose , Glycosides de Stéviol issus de Stevia), Antimoussant (Polydiméthylsiloxane)",
+    "added_share": 0,
+    "aminogram": true,
+    "milk_origin": false,
+    "lab_tests": false
+  },
+  "https://www.prozis.com/fr/fr/prozis/clear-whey-isolate-peach-ice-tea": {
+    "read_on": "2026-12-28",
+    "proteins": [82.0],
+    "sugars": [1.6],
+    "ingredients": "Isolat de Protéines de LACTOSÉRUM Hydrolysé (Isolat de Protéines de LACTOSÉRUM Hydrolysé (96 %), Correcteur d'Acidité (Acide Phosphorique)), Arômes , Colorant (Caramel au SULFITE d'Ammonium), Édulcorants (Sucralose , Glycosides de Stéviol issus de Stevia), Antimoussant (Polydiméthylsiloxane)",
+    "added_share": 0,
+    "aminogram": true,
+    "milk_origin": false,
+    "lab_tests": false
+  },
+  "https://www.prozis.com/fr/fr/prozis/100-whey-hydro-isolate-pro-ultimate-series": {
+    "read_on": "2026-12-28",
+    "proteins": [81.0],
+    "sugars": [3.0],
+    "ingredients": "iXPB PRO (96 %) (Isolat de Protéines de LACTOSÉRUM, Concentré de Protéines de LACTOSÉRUM, Hydrolysat de Protéines de LACTOSÉRUM, Émulsifiant (Lécithines (SOJA))), Arôme , Croustillants de Soja au Cacao [Isolat de Protéines de SOJA, Amidon, Cacao Maigre en Poudre, Correcteur d'Acidité (Hydroxyde de Sodium)], Cacao Maigre en Poudre (contient Correcteur d'Acidité (Carbonates de Potassium)), Épaississants (Gomme Guar, Gomme Xanthane), Complexe Multi-Enzyme DigeZyme® (alpha-Amylase, Protéase Neutre, Cellulase, Lactase, Lipase), Édulcorants (Acésulfame-K, Sucralose), CoreBiotic X (Culture Bactérienne Active (Bacillus subtilis), Lactiplantibacillus plantarum L-137 inactivé par la chaleur)",
+    "added_share": 0,
+    "aminogram": true,
+    "milk_origin": false,
+    "lab_tests": false
+  },
+  "https://www.prozis.com/fr/fr/prozis/clear-whey-isolate-mangue-peche": {
+    "read_on": "2026-12-28",
+    "proteins": [81.0],
+    "sugars": [1.6],
+    "ingredients": "Hydrolysat de Protéines de LACTOSÉRUM (96 %) (Hydrolysat de Protéines de LACTOSÉRUM, Correcteur d'Acidité (Acide Phosphorique)), Arômes , Concentré de Carthame et de Citron, Colorant (Caroténoïdes), Édulcorants (Sucralose , Glycosides de Stéviol issus de Stevia)",
+    "added_share": 0,
+    "aminogram": true,
+    "milk_origin": false,
+    "lab_tests": false
+  },
+  "https://www.prozis.com/fr/fr/prozis/clear-whey-isolate-cerise": {
+    "read_on": "2026-12-28",
+    "proteins": [82.0],
+    "sugars": [1.6],
+    "ingredients": "Isolat de Protéines de LACTOSÉRUM Hydrolysé (Isolat de Protéines de LACTOSÉRUM Hydrolysé (96 %), Correcteur d'Acidité (Acide Phosphorique)), Arômes , Colorant (Rouge de Betterave), Édulcorants (Sucralose , Glycosides de Stéviol issus de Stevia), Antimoussant (Polydiméthylsiloxane)",
+    "added_share": 0,
+    "aminogram": false,
+    "milk_origin": false,
+    "lab_tests": false
+  },
+  "https://www.prozis.com/fr/fr/prozis/clear-whey-isolate-pomme-verte": {
+    "read_on": "2026-12-28",
+    "proteins": [81.0],
+    "sugars": [1.6],
+    "ingredients": "Hydrolysat de Protéines de LACTOSÉRUM (96 %) (Hydrolysat de Protéines de LACTOSÉRUM, Correcteur d'Acidité (Acide Phosphorique)), Arômes , Concentré de Curcuma et de Spiruline, Édulcorants (Sucralose , Glycosides de Stéviol issus de Stevia), Antimoussant (Polydiméthylsiloxane)",
+    "added_share": 0,
+    "aminogram": true,
+    "milk_origin": false,
+    "lab_tests": false
+  },
+  "https://www.prozis.com/fr/fr/prozis/clear-whey-isolate-citron": {
+    "read_on": "2026-12-28",
+    "proteins": [82.0],
+    "sugars": [1.6],
+    "ingredients": "Hydrolysat de Protéines de LACTOSÉRUM (97 %) (Hydrolysat de Protéines de LACTOSÉRUM, Correcteur d'Acidité (Acide Phosphorique)), Arômes , Concentré de Carthame et de Citron, Édulcorants (Sucralose , Glycosides de Stéviol issus de Stevia)",
+    "added_share": 0,
+    "aminogram": true,
+    "milk_origin": false,
+    "lab_tests": false
+  },
+  "https://www.prozis.com/fr/fr/prozis/clear-whey-isolate-ananas": {
+    "read_on": "2026-12-28",
+    "proteins": [82.0],
+    "sugars": [1.6],
+    "ingredients": "Hydrolysat de Protéines de LACTOSÉRUM (97 %) (Hydrolysat de Protéines de LACTOSÉRUM, Correcteur d'Acidité (Acide Phosphorique)), Arômes , Édulcorants (Sucralose , Glycosides de Stéviol issus de Stevia), Concentré de Curcuma, Antimoussant (Polydiméthylsiloxane)",
+    "added_share": 0,
+    "aminogram": true,
+    "milk_origin": false,
+    "lab_tests": false
+  },
+  "https://www.prozis.com/fr/fr/prozis/clear-whey-isolate-orange": {
+    "read_on": "2026-12-28",
+    "proteins": [82.0],
+    "sugars": [1.6],
+    "ingredients": "Hydrolysat de Protéines de LACTOSÉRUM (97 %) (Hydrolysat de Protéines de LACTOSÉRUM, Correcteur d'Acidité (Acide Phosphorique)), Arômes , Édulcorants (Sucralose , Glycosides de Stéviol issus de Stevia), Colorant (Caroténoïdes), Antimoussant (Polydiméthylsiloxane)",
+    "added_share": 0,
+    "aminogram": true,
+    "milk_origin": false,
+    "lab_tests": false
+  },
+  "https://www.prozis.com/fr/fr/prozis/clear-whey-isolate-pasteque": {
+    "read_on": "2026-12-28",
+    "proteins": [81.0],
+    "sugars": [1.6],
+    "ingredients": "Hydrolysat de Protéines de LACTOSÉRUM (97 %) (Hydrolysat de Protéines de LACTOSÉRUM, Correcteur d'Acidité (Acide Phosphorique)), Arômes , Concentré de Carotte Noire, Édulcorants (Sucralose , Glycosides de Stéviol issus de Stevia), Antimoussant (Polydiméthylsiloxane)",
+    "added_share": 0,
+    "aminogram": true,
+    "milk_origin": false,
+    "lab_tests": false
+  },
+  "https://www.prozis.com/fr/fr/prozis/clear-whey-isolate-cola": {
+    "read_on": "2026-12-28",
+    "proteins": [81.0],
+    "sugars": [1.6],
+    "ingredients": "Isolat de Protéines de LACTOSÉRUM Hydrolysé (Isolat de Protéines de LACTOSÉRUM Hydrolysé (94 %), Correcteur d'Acidité (Acide Phosphorique)), Arômes , Colorant (Caramel au SULFITE d'Ammonium), Correcteur d'Acidité (Acide Citrique), Édulcorants (Sucralose , Glycosides de Stéviol issus de Stevia), Antimoussant (Polydiméthylsiloxane)",
+    "added_share": 0,
+    "aminogram": true,
+    "milk_origin": false,
+    "lab_tests": false
+  },
+  "https://www.prozis.com/fr/fr/prozis/clear-whey-isolate-mojito": {
+    "read_on": "2026-12-28",
+    "proteins": [82.0],
+    "sugars": [1.6],
+    "ingredients": "Isolat de Protéines de LACTOSÉRUM Hydrolysé (Isolat de Protéines de LACTOSÉRUM Hydrolysé (96 %), Correcteur d'Acidité (Acide Phosphorique)), Arômes , Correcteur d'Acidité (Acide Citrique), Édulcorants (Sucralose , Glycosides de Stéviol issus de Stevia), Antimoussant (Polydiméthylsiloxane)",
+    "added_share": 0,
+    "aminogram": true,
+    "milk_origin": false,
+    "lab_tests": false
   }
 }
