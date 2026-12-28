@@ -10,11 +10,6 @@ import requests
 from typing import List, Optional
 from .base_scraper import BaseScraper, ScrapedProduct, ProductVariant
 
-try:
-    from core.protein_scorer import extract_or_estimate_protein_metrics
-except ImportError:
-    from backend.core.protein_scorer import extract_or_estimate_protein_metrics
-
 
 class ProzisScraper(BaseScraper):
     """
@@ -91,7 +86,7 @@ class ProzisScraper(BaseScraper):
             old_price = self.parse_price(offer.get("original_price"))
             details = " ".join(offer.get("details_and_offers", [])).lower()
 
-            protein_metrics = extract_or_estimate_protein_metrics(title=title, brand=self.brand_name)
+            # No quality score: Google Shopping does not show the label
             products.append(ScrapedProduct(
                 brand=self.brand_name,
                 title=title,
@@ -106,9 +101,5 @@ class ProzisScraper(BaseScraper):
                     available="non disponible" not in details and "rupture" not in details,
                     url=offer["link"],
                 )],
-                protein_percentage=protein_metrics["protein_percentage"],
-                has_aminogram=protein_metrics["has_aminogram"],
-                leucine_per_100g=protein_metrics["leucine_per_100g"],
-                protein_score=protein_metrics["protein_score"],
             ))
         return products

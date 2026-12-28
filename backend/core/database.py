@@ -20,7 +20,7 @@ from sqlalchemy import (
     JSON,
     text
 )
-from sqlalchemy.dialects.postgresql import UUID
+from sqlalchemy.dialects.postgresql import JSONB, UUID
 from sqlalchemy.orm import declarative_base, sessionmaker, relationship, Session
 
 try:
@@ -60,10 +60,7 @@ class ProductDB(Base):
     category = Column(String(50), default="whey", index=True)
     min_price = Column(Numeric(10, 2), default=0.00)
     min_price_per_kg = Column(Numeric(10, 2), nullable=True, index=True)
-    protein_percentage = Column(Numeric(5, 2), nullable=True)
-    has_aminogram = Column(Boolean, default=False)
-    leucine_per_100g = Column(Numeric(5, 2), nullable=True)
-    protein_score = Column(Numeric(4, 1), nullable=True, index=True)
+    quality = Column(JSON(none_as_null=True).with_variant(JSONB(none_as_null=True), "postgresql"), nullable=True)
     created_at = Column(DateTime(timezone=True), default=datetime.utcnow)
     updated_at = Column(DateTime(timezone=True), default=datetime.utcnow, onupdate=datetime.utcnow)
 
@@ -116,13 +113,10 @@ def init_db():
     """
     print("[Database] Initializing Supabase schema tables...")
     Base.metadata.create_all(bind=engine)
-    # Ensure compare_at_price & protein score columns exist
+    # Ensure compare_at_price & quality columns exist
     with engine.connect() as conn:
         conn.execute(text("ALTER TABLE product_variants ADD COLUMN IF NOT EXISTS compare_at_price NUMERIC(10, 2);"))
-        conn.execute(text("ALTER TABLE products ADD COLUMN IF NOT EXISTS protein_percentage NUMERIC(5, 2);"))
-        conn.execute(text("ALTER TABLE products ADD COLUMN IF NOT EXISTS has_aminogram BOOLEAN DEFAULT FALSE;"))
-        conn.execute(text("ALTER TABLE products ADD COLUMN IF NOT EXISTS leucine_per_100g NUMERIC(5, 2);"))
-        conn.execute(text("ALTER TABLE products ADD COLUMN IF NOT EXISTS protein_score NUMERIC(4, 1);"))
+        conn.execute(text("ALTER TABLE products ADD COLUMN IF NOT EXISTS quality JSONB;"))
         # Supabase exposes every public table without RLS to the anonymous key
         conn.execute(text("ALTER TABLE price_history ENABLE ROW LEVEL SECURITY;"))
         conn.commit()
@@ -153,10 +147,9 @@ def save_scraped_products(session: Session, scraped_products: List[ScrapedProduc
                 existing_prod.category = sp.category
                 existing_prod.min_price = sp.min_price
                 existing_prod.min_price_per_kg = sp.min_price_per_kg
-                existing_prod.protein_percentage = sp.protein_percentage
-                existing_prod.has_aminogram = sp.has_aminogram
-                existing_prod.leucine_per_100g = sp.leucine_per_100g
-                existing_prod.protein_score = sp.protein_score
+                # A label we failed to read today keeps its last score, whose date is displayed
+                if sp.quality:
+                    existing_prod.quality = sp.quality
                 existing_prod.updated_at = datetime.utcnow()
                 prod_obj = existing_prod
             else:
@@ -169,10 +162,7 @@ def save_scraped_products(session: Session, scraped_products: List[ScrapedProduc
                     category=sp.category,
                     min_price=sp.min_price,
                     min_price_per_kg=sp.min_price_per_kg,
-                    protein_percentage=sp.protein_percentage,
-                    has_aminogram=sp.has_aminogram,
-                    leucine_per_100g=sp.leucine_per_100g,
-                    protein_score=sp.protein_score,
+                    quality=sp.quality,
                 )
                 session.add(prod_obj)
                 session.flush()  # Generate prod_obj.id

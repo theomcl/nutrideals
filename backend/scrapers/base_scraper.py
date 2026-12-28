@@ -6,7 +6,7 @@ and <= 4kg reference price filtering.
 
 from abc import ABC, abstractmethod
 import re
-from typing import List, Optional
+from typing import Any, Dict, List, Optional
 from pydantic import BaseModel, Field
 
 
@@ -32,6 +32,7 @@ class ProductVariant(BaseModel):
     weight_kg: Optional[float] = None
     price_per_kg: Optional[float] = None
     sku: Optional[str] = None
+    barcode: Optional[str] = None
     available: bool = True
     url: Optional[str] = None
 
@@ -45,10 +46,8 @@ class ScrapedProduct(BaseModel):
     variants: List[ProductVariant] = Field(default_factory=list)
     min_price: float = 0.0
     min_price_per_kg: Optional[float] = None
-    protein_percentage: Optional[float] = None
-    has_aminogram: bool = False
-    leucine_per_100g: Optional[float] = None
-    protein_score: Optional[float] = None
+    # What core.quality_scorer.rate() returns
+    quality: Optional[Dict[str, Any]] = None
 
 
 class BaseScraper(ABC):

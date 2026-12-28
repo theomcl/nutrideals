@@ -101,7 +101,7 @@ class NutriDealsPipeline:
                     "variant_count": 0,
                     "min_prices": [],
                     "min_pkg_prices": [],
-                    "prot_scores": []
+                    "scores": []
                 }
             
             brand_stats[b]["product_count"] += 1
@@ -111,11 +111,11 @@ class NutriDealsPipeline:
                 brand_stats[b]["min_prices"].append(p.min_price)
             if p.min_price_per_kg and p.min_price_per_kg > 0:
                 brand_stats[b]["min_pkg_prices"].append(p.min_price_per_kg)
-            if p.protein_score is not None:
-                brand_stats[b]["prot_scores"].append(p.protein_score)
+            if p.quality:
+                brand_stats[b]["scores"].append(p.quality["score"])
 
         print("\n" + "-" * 72)
-        print(f"{'Marque':<16} | {'Produits':<9} | {'Variantes':<10} | {'Prix/kg Min':<12} | {'Score Prot':<12}")
+        print(f"{'Marque':<16} | {'Produits':<9} | {'Variantes':<10} | {'Prix/kg Min':<12} | {'Qualité':<12}")
         print("-" * 72)
 
         total_prods = 0
@@ -128,9 +128,9 @@ class NutriDealsPipeline:
             total_vars += v_count
 
             min_pkg = f"{min(stats['min_pkg_prices']):.2f} €/kg" if stats["min_pkg_prices"] else "N/A"
-            avg_prot = f"{sum(stats['prot_scores'])/len(stats['prot_scores']):.1f} / 10" if stats["prot_scores"] else "N/A"
+            avg_score = f"{sum(stats['scores'])/len(stats['scores']):.0f} / 100" if stats["scores"] else "N/A"
 
-            print(f"{brand:<16} | {p_count:<9} | {v_count:<10} | {min_pkg:<12} | {avg_prot:<12}")
+            print(f"{brand:<16} | {p_count:<9} | {v_count:<10} | {min_pkg:<12} | {avg_score:<12}")
 
         print("-" * 72)
         print(f"{'TOTAL GLOBAL WHEY':<16} | {total_prods:<9} | {total_vars:<10} | {'-':<12} | {'-':<12} | {'-':<12}")

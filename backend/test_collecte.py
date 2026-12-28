@@ -14,7 +14,7 @@ from sqlalchemy.orm import Session
 from core.database import Base, PriceHistoryDB, ProductDB, ProductVariantDB, save_scraped_products
 from scrapers.base_scraper import ProductVariant, ScrapedProduct
 from scrapers.custom_scraper import ProzisScraper
-from scrapers.shopify_scraper import ShopifyScraper, UcpScraper
+from scrapers.shopify_scraper import USER_AGENT, ShopifyScraper, UcpScraper
 
 
 def product(brand, n, price=30.0, variants=("Vanille",)):
@@ -54,6 +54,14 @@ class CollecteTest(unittest.TestCase):
         self.assertEqual((self.urls("A"), self.urls("B")), ({"0", "1", "2", "3"}, {"0"}))
         self.assertEqual(float(self.session.query(ProductDB.min_price).filter_by(url="https://A.test/0").scalar()), 25.0)
         self.assertEqual(len(self.save([])), 2)
+
+    def test_unreadable_label_keeps_the_last_score(self):
+        rated = product("B", 0)
+        rated.quality = {"score": 70, "read_on": "2026-12-27"}
+        everything = [product("A", n) for n in range(4)]
+        self.save(everything + [rated])
+        self.save(everything + [product("B", 0)])
+        self.assertEqual(self.session.query(ProductDB.quality).filter_by(brand="B").scalar()["score"], 70)
 
     def test_products_of_a_dead_brand_expire(self):
         old = datetime.utcnow() - timedelta(days=8)
@@ -119,6 +127,28 @@ class BoutiquesTest(unittest.TestCase):
                 self.scraper(*answers).fetch_data()
         busy = self.scraper(answer(status=429), answer(SITEMAP_INDEX), whey, answer({"title": "Whey"}))
         self.assertEqual(len(busy.fetch_data()), 1)
+
+    def test_label_from_the_page_then_from_open_food_facts(self):
+        def whey(name):
+            return ScrapedProduct(brand="X", title=name, url=f"https://x.test/{name}", variants=[
+                ProductVariant(title="Vanille", price=30, barcode=f"code-{name}"),
+            ])
+
+        table = answer("<html><body><p>Glucides 5 g dont sucres 2 g Protéines 80 g Sel 1 g</p></body></html>")
+        empty = answer("<html><body><p>Une whey savoureuse</p></body></html>")
+        gone = Mock(status_code=404, **{"raise_for_status.side_effect": requests.HTTPError("404")})
+        found = {"code-b": {"protein": 75, "sugars": None}}
+        products = [whey(name) for name in "abcd"]
+        with patch("scrapers.shopify_scraper.read_open_food_facts", return_value=found) as database:
+            self.scraper(table, empty, empty, gone).add_quality(products)
+        self.assertEqual([p.quality and (p.quality["source"], p.quality["protein"]["value"]) for p in products],
+                         [("shop", 80), ("openfoodfacts", 75), None, None])
+        database.assert_called_once_with(["code-b", "code-c"], USER_AGENT)
+
+        products = [whey(name) for name in "ab"]
+        with patch("scrapers.shopify_scraper.read_open_food_facts", side_effect=requests.HTTPError("503")):
+            self.scraper(table, empty).add_quality(products)
+        self.assertEqual([bool(p.quality) for p in products], [True, False])
 
     def test_ucp_reads_every_flavour(self):
         def variant(n, title, amount, currency="EUR"):

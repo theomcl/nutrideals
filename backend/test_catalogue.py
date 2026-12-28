@@ -2,7 +2,6 @@
 
 import unittest
 
-from core.protein_scorer import extract_or_estimate_protein_metrics
 from scrapers.base_scraper import BaseScraper
 from scrapers.shopify_scraper import ShopifyScraper
 
@@ -50,10 +49,6 @@ class CatalogueTest(unittest.TestCase):
         whey["variants"][0]["unit_price_measurement"] = {"quantity_value": "750.0", "quantity_unit": "g"}
         product, = ShopifyScraper("X", "https://example.test").parse_products([whey])
         self.assertEqual([v.price_per_kg for v in product.variants], [59.87, None])
-
-    def test_brand_does_not_change_protein_score(self):
-        scores = {extract_or_estimate_protein_metrics("Whey", "bcaa", b)["protein_score"] for b in ("ESN", "Prozis", "X")}
-        self.assertEqual(len(scores), 1)
 
 
 if __name__ == "__main__":
