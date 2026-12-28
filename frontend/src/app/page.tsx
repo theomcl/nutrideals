@@ -1,6 +1,7 @@
 'use client';
 
 import React, { useEffect, useState, useMemo } from 'react';
+import Link from 'next/link';
 import { Search } from 'lucide-react';
 import { supabase, Product } from '../lib/supabase';
 import { Header } from '../components/Header';
@@ -8,12 +9,30 @@ import { ProductList } from '../components/ProductList';
 import { ProductSheet } from '../components/ProductSheet';
 import { Family, SortKey, groupProducts, sortFamilies } from '../lib/catalogue';
 
+const FilterButton: React.FC<{ pressed: boolean; onClick: () => void; children: React.ReactNode }> = ({
+  pressed,
+  onClick,
+  children,
+}) => (
+  <button
+    onClick={onClick}
+    aria-pressed={pressed}
+    className={`flex-shrink-0 rounded-lg border px-3 py-2 text-sm transition-colors ${
+      pressed ? 'border-emerald-500 bg-raised text-white' : 'border-line text-gray-300 hover:bg-raised'
+    }`}
+  >
+    {children}
+  </button>
+);
+
 export default function HomePage() {
   const [products, setProducts] = useState<Product[]>([]);
   const [isLoading, setIsLoading] = useState<boolean>(true);
   const [searchQuery, setSearchQuery] = useState<string>('');
   const [selectedBrand, setSelectedBrand] = useState<string>('Tous');
   const [sort, setSort] = useState<SortKey>('price');
+  const [highProtein, setHighProtein] = useState<boolean>(false);
+  const [noSweetener, setNoSweetener] = useState<boolean>(false);
   const [selected, setSelected] = useState<Family | null>(null);
 
   // Fetch data from Supabase with API fallback
@@ -64,12 +83,14 @@ export default function HomePage() {
     const matches = families.filter(
       (family) =>
         (selectedBrand === 'Tous' || family.brand === selectedBrand) &&
+        (!highProtein || (family.quality?.protein.value ?? 0) >= 80) &&
+        (!noSweetener || family.quality?.sweeteners?.length === 0) &&
         [family.brand, family.name, ...family.offers.map((offer) => offer.flavorLabel)].some((text) =>
           text.toLowerCase().includes(query)
         )
     );
     return sortFamilies(matches, sort);
-  }, [families, selectedBrand, searchQuery, sort]);
+  }, [families, selectedBrand, highProtein, noSweetener, searchQuery, sort]);
 
   return (
     <div className="min-h-screen flex flex-col">
@@ -95,26 +116,28 @@ export default function HomePage() {
             className="bg-panel border border-line rounded-lg px-3 py-2.5 text-base sm:text-sm text-gray-100 focus:outline-none focus:border-emerald-500"
           >
             <option value="price">Prix au kilo</option>
-            <option value="score">Score</option>
+            <option value="score">Qualité</option>
+            <option value="value">Qualité / prix</option>
           </select>
         </div>
 
         {/* One line on mobile, swipe to see the other brands */}
         <div className="flex gap-2 overflow-x-auto sm:flex-wrap" role="group" aria-label="Filtrer par marque">
           {brands.map((brand) => (
-            <button
-              key={brand}
-              onClick={() => setSelectedBrand(brand)}
-              aria-pressed={selectedBrand === brand}
-              className={`flex-shrink-0 rounded-lg border px-3 py-2 text-sm transition-colors ${
-                selectedBrand === brand
-                  ? 'border-emerald-500 bg-raised text-white'
-                  : 'border-line text-gray-300 hover:bg-raised'
-              }`}
-            >
+            <FilterButton key={brand} pressed={selectedBrand === brand} onClick={() => setSelectedBrand(brand)}>
               {brand}
-            </button>
+            </FilterButton>
           ))}
+        </div>
+
+        {/* Wheys whose label could not be read match neither filter */}
+        <div className="flex gap-2 overflow-x-auto sm:flex-wrap" role="group" aria-label="Filtrer par composition">
+          <FilterButton pressed={highProtein} onClick={() => setHighProtein(!highProtein)}>
+            80 % de protéines et plus
+          </FilterButton>
+          <FilterButton pressed={noSweetener} onClick={() => setNoSweetener(!noSweetener)}>
+            Sans édulcorant
+          </FilterButton>
         </div>
 
         {isLoading ? (
@@ -127,17 +150,25 @@ export default function HomePage() {
           <p className="rounded-xl border border-line bg-panel py-12 px-4 text-center text-sm text-gray-300">
             {products.length === 0
               ? 'Le catalogue est indisponible pour le moment. Réessayez dans quelques minutes.'
-              : 'Aucune whey ne correspond à cette recherche.'}
+              : 'Aucune whey ne correspond à cette recherche et à ces filtres.'}
           </p>
         ) : (
           <ProductList families={visibleFamilies} onSelect={setSelected} />
         )}
       </main>
 
-      {selected && <ProductSheet key={selected.key} family={selected} onClose={() => setSelected(null)} />}
+      {selected && (
+        <ProductSheet
+          key={selected.key}
+          family={selected}
+          ratedCount={families.filter((family) => family.quality).length}
+          onClose={() => setSelected(null)}
+        />
+      )}
 
       <footer className="border-t border-line py-5 px-4 text-center text-xs text-gray-400">
-        NutriDeals © 2026. Prix au kilo calculé sur les formats en stock jusqu&apos;à 4 kg.
+        NutriDeals © 2026. Prix au kilo calculé sur les formats en stock jusqu&apos;à 4 kg.{' '}
+        <Link href="/notation" className="underline hover:text-white">Comment on note la qualité</Link>
       </footer>
     </div>
   );

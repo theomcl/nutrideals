@@ -1,4 +1,4 @@
-import type { Product, ProductVariant } from './supabase';
+import type { Product, ProductVariant, Quality } from './supabase';
 
 export interface Offer extends ProductVariant {
   flavorLabel: string;
@@ -12,9 +12,12 @@ export interface Family {
   name: string;
   offers: Offer[];
   best: Offer;
+  quality?: Quality;
+  /** Among the rated wheys, 1 being the best. */
+  rank?: number;
 }
 
-export type SortKey = 'price' | 'score';
+export type SortKey = 'price' | 'score' | 'value';
 
 // Bulk formats above this weight never set the displayed price (same rule as the scraper)
 const MAX_REFERENCE_WEIGHT_KG = 4;
@@ -46,6 +49,13 @@ function compareOffers(a: Offer, b: Offer): number {
   );
 }
 
+/** One recipe, one score: the middle one when its formats and flavours are on several pages. */
+function familyQuality(offers: Offer[]): Quality | undefined {
+  const pages = Array.from(new Set(offers.map((offer) => offer.product)));
+  const rated = pages.flatMap((page) => page.quality ?? []).sort((a, b) => a.score - b.score);
+  return rated[Math.floor((rated.length - 1) / 2)];
+}
+
 export function groupProducts(products: Product[]): Family[] {
   const groups: Record<string, Family> = {};
 
@@ -62,10 +72,15 @@ export function groupProducts(products: Product[]): Family[] {
     groups[key].offers.push(...offers);
   });
 
-  return Object.values(groups).map((family) => {
+  const families: Family[] = Object.values(groups).map((family) => {
     const offers = family.offers.sort(compareOffers);
-    return { ...family, offers, best: offers[0] };
+    return { ...family, offers, best: offers[0], quality: familyQuality(offers) };
   });
+  const scores = families.flatMap((family) => family.quality?.score ?? []);
+  return families.map((family) => ({
+    ...family,
+    rank: family.quality && 1 + scores.filter((score) => score > family.quality!.score).length,
+  }));
 }
 
 /** Sold-out wheys always come last, whatever the sort. */
@@ -73,9 +88,26 @@ export function sortFamilies(families: Family[], sort: SortKey): Family[] {
   return [...families].sort((a, b) => {
     const byPrice = compareOffers(a.best, b.best);
     if (sort === 'price' || a.best.available !== b.best.available) return byPrice;
-    return (b.best.product.protein_score ?? -1) - (a.best.product.protein_score ?? -1) || byPrice;
+    return rating(b, sort) - rating(a, sort) || byPrice;
   });
 }
+
+/** Quality points, for each euro per kilo when sorting by value. Unrated wheys come after the others. */
+function rating({ quality, best }: Family, sort: SortKey): number {
+  if (!quality || (sort === 'value' && !best.price_per_kg)) return -1;
+  return sort === 'value' ? quality.score / best.price_per_kg! : quality.score;
+}
+
+/** Price of one kilo of protein, the only fair way to compare a 73 % powder with an 88 % one. */
+export const pricePerProteinKg = (offer: Offer, quality?: Quality) =>
+  offer.price_per_kg && quality ? offer.price_per_kg / (quality.protein.value / 100) : undefined;
+
+export const scoreWord = (score: number) =>
+  score >= 80 ? 'Excellent' : score >= 65 ? 'Très bon' : score >= 50 ? 'Bon' : score >= 35 ? 'Moyen' : 'Faible';
+
+/** True when a criterion could not be read, so that the score covers less than the 100 points. */
+export const isPartial = ({ points }: Quality) =>
+  Object.values(points).reduce((total, criterion) => total + (criterion?.[1] ?? 0), 0) < 100;
 
 const euros = new Intl.NumberFormat('fr-FR', { style: 'currency', currency: 'EUR' });
 export const formatPrice = (price: number) => euros.format(price);
@@ -83,5 +115,4 @@ export const formatPrice = (price: number) => euros.format(price);
 export const formatWeight = (kg?: number | null) =>
   !kg ? 'Format non précisé' : kg < 1 ? `${Math.round(kg * 1000)} g` : `${kg.toLocaleString('fr-FR')} kg`;
 
-export const formatScore = (score?: number | null) =>
-  score == null ? 'Non noté' : `${score.toLocaleString('fr-FR', { minimumFractionDigits: 1 })}/10`;
+export const formatNumber = (value: number) => value.toLocaleString('fr-FR', { maximumFractionDigits: 1 });

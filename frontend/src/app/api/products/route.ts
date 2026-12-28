@@ -27,10 +27,7 @@ export async function GET() {
         p.category,
         p.min_price::float as min_price,
         p.min_price_per_kg::float as min_price_per_kg,
-        p.protein_percentage::float as protein_percentage,
-        p.has_aminogram,
-        p.leucine_per_100g::float as leucine_per_100g,
-        p.protein_score::float as protein_score,
+        p.quality,
         p.created_at,
         p.updated_at,
         COALESCE(

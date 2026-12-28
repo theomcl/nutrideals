@@ -2,8 +2,8 @@ import type { Metadata } from 'next';
 import './globals.css';
 
 export const metadata: Metadata = {
-  title: 'NutriDeals - Comparateur de Compléments Alimentaires & Score Protéique',
-  description: 'Trouvez les meilleures offres de Whey et compléments alimentaires en France au meilleur prix par kg avec analyse du Score Protéique.',
+  title: 'NutriDeals, comparateur de whey : prix au kilo et qualité',
+  description: 'Comparez les whey vendues en France : prix au kilo relevé chaque jour et qualité notée sur 100 à partir des étiquettes.',
 };
 
 export default function RootLayout({

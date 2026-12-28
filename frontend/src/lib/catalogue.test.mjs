@@ -1,10 +1,10 @@
 // Run: cd frontend && node --experimental-strip-types --test src/lib/catalogue.test.mjs
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { groupProducts, sortFamilies, splitTitle } from './catalogue.ts';
+import { groupProducts, isPartial, pricePerProteinKg, scoreWord, sortFamilies, splitTitle } from './catalogue.ts';
 
-const product = (title, variants, protein_score = 7) => ({
-  brand: 'X', title, protein_score,
+const product = (title, variants, score = 70) => ({
+  brand: 'X', title, quality: score && { score, protein: { value: 80 } },
   product_variants: variants.map(([flavor, weight_kg, price_per_kg, available = true]) => ({
     title: flavor ?? 'Default Title', flavor, weight_kg, price_per_kg, available, price: 10,
   })),
@@ -42,8 +42,26 @@ test('the displayed price is one you can buy', () => {
 
 test('sold-out wheys come last in every sort', () => {
   const families = groupProducts([
-    product('Sold out', [['a', 1, 10, false]], 10), product('Cheap', [['a', 1, 40]], 6), product('Good', [['a', 1, 50]], 9),
+    product('Sold out', [['a', 1, 10, false]], 100), product('Cheap', [['a', 1, 40]], 60), product('Good', [['a', 1, 80]], 90),
+    product('Unrated', [['a', 1, 20]], null),
   ]);
-  assert.deepEqual(sortFamilies(families, 'price').map((f) => f.name), ['Cheap', 'Good', 'Sold out']);
-  assert.deepEqual(sortFamilies(families, 'score').map((f) => f.name), ['Good', 'Cheap', 'Sold out']);
+  assert.deepEqual(sortFamilies(families, 'price').map((f) => f.name), ['Unrated', 'Cheap', 'Good', 'Sold out']);
+  assert.deepEqual(sortFamilies(families, 'score').map((f) => f.name), ['Good', 'Cheap', 'Unrated', 'Sold out']);
+  assert.deepEqual(sortFamilies(families, 'value').map((f) => f.name), ['Cheap', 'Good', 'Unrated', 'Sold out']);
+});
+
+test('one score per recipe, ranked among the rated wheys only', () => {
+  const families = groupProducts([
+    product('A - 900 g', [['a', 0.9, 50]], 40), product('A - 2000 g', [['a', 2, 45]], 38),
+    product('A - 900 g Baklava', [['a', 0.9, 50]], 25), product('B', [['b', 1, 40]], 84), product('C', [['c', 1, 30]], null),
+  ]);
+  assert.deepEqual(families.map((f) => [f.name, f.quality?.score, f.rank]), [['A', 38, 2], ['B', 84, 1], ['C', undefined, undefined]]);
+  assert.equal(pricePerProteinKg(families[1].best, families[1].quality), 50);
+  assert.equal(pricePerProteinKg(families[2].best, families[2].quality), undefined);
+});
+
+test('a score that leaves a criterion out says so', () => {
+  assert.equal(isPartial({ points: { protein: [20, 40], composition: [30, 30], transparency: [6, 30] } }), false);
+  assert.equal(isPartial({ points: { protein: [20, 40], composition: [10, 15], transparency: null } }), true);
+  assert.deepEqual([80, 79, 50, 35, 34].map(scoreWord), ['Excellent', 'Très bon', 'Bon', 'Moyen', 'Faible']);
 });

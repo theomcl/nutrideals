@@ -2,14 +2,17 @@
 
 import React, { useEffect, useRef, useState } from 'react';
 import { ExternalLink, X } from 'lucide-react';
-import { Family, formatPrice, formatScore, formatWeight } from '../lib/catalogue';
+import { Family, formatPrice, formatWeight, pricePerProteinKg } from '../lib/catalogue';
+import { QualitySection } from './QualitySection';
 
 interface ProductSheetProps {
   family: Family;
+  /** How many wheys have a score, for the rank. */
+  ratedCount: number;
   onClose: () => void;
 }
 
-export const ProductSheet: React.FC<ProductSheetProps> = ({ family, onClose }) => {
+export const ProductSheet: React.FC<ProductSheetProps> = ({ family, ratedCount, onClose }) => {
   const dialog = useRef<HTMLDialogElement>(null);
   const [weight, setWeight] = useState(family.best.weight_kg);
 
@@ -26,6 +29,7 @@ export const ProductSheet: React.FC<ProductSheetProps> = ({ family, onClose }) =
   const inStock = offers.filter((offer) => offer.available);
   const soldOut = offers.filter((offer) => !offer.available);
   const { product } = best;
+  const proteinPrice = pricePerProteinKg(best, family.quality);
 
   return (
     <dialog
@@ -65,6 +69,9 @@ export const ProductSheet: React.FC<ProductSheetProps> = ({ family, onClose }) =
                 <span className="text-gray-400">, prix barré par la boutique : {formatPrice(best.compare_at_price)}</span>
               )}
             </span>
+            {proteinPrice && (
+              <span className="block text-sm text-gray-300">Soit {formatPrice(proteinPrice)} le kilo de protéines</span>
+            )}
           </p>
           <a
             href={best.url || product.url}
@@ -99,26 +106,7 @@ export const ProductSheet: React.FC<ProductSheetProps> = ({ family, onClose }) =
           </div>
         </fieldset>
 
-        <section className="rounded-lg bg-canvas p-3">
-          <h3 className="flex justify-between text-sm font-semibold text-gray-200 mb-2">
-            <span>Score protéique</span>
-            <span>{formatScore(product.protein_score)}</span>
-          </h3>
-          <dl className="text-sm space-y-1.5 [&>div]:flex [&>div]:justify-between [&>div]:gap-4 [&_dt]:text-gray-400">
-            <div>
-              <dt>Taux de protéines</dt>
-              <dd>{product.protein_percentage ? `${product.protein_percentage.toLocaleString('fr-FR')} %` : 'Non communiqué'}</dd>
-            </div>
-            <div>
-              <dt>Aminogramme</dt>
-              <dd>{product.has_aminogram ? 'Mentionné par la marque' : 'Non trouvé'}</dd>
-            </div>
-            <div>
-              <dt>Leucine</dt>
-              <dd>{product.leucine_per_100g ? `${product.leucine_per_100g.toLocaleString('fr-FR')} g pour 100 g` : 'Non communiqué'}</dd>
-            </div>
-          </dl>
-        </section>
+        <QualitySection family={family} ratedCount={ratedCount} />
 
         <section>
           <h3 className="text-sm font-semibold text-gray-200 mb-2">Goûts en stock ({inStock.length})</h3>

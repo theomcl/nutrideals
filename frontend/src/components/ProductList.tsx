@@ -1,6 +1,6 @@
 import React from 'react';
 import { ExternalLink } from 'lucide-react';
-import { Family, formatPrice, formatScore, formatWeight } from '../lib/catalogue';
+import { Family, formatPrice, formatWeight, pricePerProteinKg, scoreWord } from '../lib/catalogue';
 
 interface ProductListProps {
   families: Family[];
@@ -12,7 +12,8 @@ const plural = (count: number, word: string) => `${count} ${word}${count > 1 ? '
 export const ProductList: React.FC<ProductListProps> = ({ families, onSelect }) => (
   <ul className="rounded-xl border border-line bg-panel divide-y divide-line">
     {families.map((family) => {
-      const { best, offers } = family;
+      const { best, offers, quality } = family;
+      const proteinPrice = pricePerProteinKg(best, quality);
       const buyable = offers.filter((offer) => offer.available);
       const formats = new Set(buyable.map((offer) => offer.weight_kg)).size;
       const flavors = new Set(buyable.map((offer) => offer.flavorLabel)).size;
@@ -20,7 +21,7 @@ export const ProductList: React.FC<ProductListProps> = ({ families, onSelect }) 
       return (
         <li
           key={family.key}
-          className="relative grid grid-cols-[3rem_1fr_auto] sm:grid-cols-[3.5rem_1fr_5rem_8rem_auto] items-center gap-x-3 sm:gap-x-5 px-3 sm:px-5 py-3 hover:bg-raised transition-colors first:rounded-t-xl last:rounded-b-xl"
+          className="relative grid grid-cols-[3rem_1fr_auto] sm:grid-cols-[3.5rem_1fr_7rem_11rem_auto] items-center gap-x-3 sm:gap-x-5 px-3 sm:px-5 py-3 hover:bg-raised transition-colors first:rounded-t-xl last:rounded-b-xl"
         >
           {best.product.image_url ? (
             // eslint-disable-next-line @next/next/no-img-element
@@ -44,14 +45,30 @@ export const ProductList: React.FC<ProductListProps> = ({ families, onSelect }) 
               {family.name}
             </button>
             <p className="text-xs text-gray-400">
-              {best.available ? `${plural(formats, 'format')}, ${plural(flavors, 'goût')} en stock` : 'En rupture de stock'}
-              <span className="block sm:hidden">Score {formatScore(best.product.protein_score)}</span>
+              {best.available ? (
+                <>
+                  <span className="hidden sm:inline">{plural(formats, 'format')}, </span>
+                  {plural(flavors, 'goût')} en stock
+                </>
+              ) : (
+                'En rupture de stock'
+              )}
+              <span className="block sm:hidden">
+                {quality ? `${scoreWord(quality.score)}, ${quality.score}/100` : 'Qualité non notée'}
+              </span>
             </p>
           </div>
 
           <p className="hidden sm:block text-center text-sm text-gray-300">
-            {formatScore(best.product.protein_score)}
-            <span className="block text-xs text-gray-400">Score</span>
+            {quality ? (
+              <>
+                <span className="text-lg font-bold text-white">{quality.score}</span>/100
+                <span className="block text-xs">{scoreWord(quality.score)}</span>
+                <span className="block text-xs text-gray-400">{quality.facts_read} données sur 7</span>
+              </>
+            ) : (
+              'Non noté'
+            )}
           </p>
 
           <p className="text-right whitespace-nowrap">
@@ -61,6 +78,9 @@ export const ProductList: React.FC<ProductListProps> = ({ families, onSelect }) 
             <span className="block text-xs text-gray-400">
               {formatWeight(best.weight_kg)} à {formatPrice(best.price)}
             </span>
+            {proteinPrice && (
+              <span className="hidden sm:block text-xs text-gray-400">{formatPrice(proteinPrice)}/kg de protéines</span>
+            )}
           </p>
 
           <a
