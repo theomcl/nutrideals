@@ -1,16 +1,13 @@
 """
-Custom Scraper Module for NutriDeals
-Prozis Scraper with French localization (fr/fr), Schema.org stock verification,
-and in-memory sitemap decompression.
+Prozis scraper for NutriDeals.
+prozis.com turns robots away, so this reads what Prozis itself publishes on Google Shopping:
+price, stock and link of its own offers in France, through Firecrawl's shopping service.
 """
 
-import gzip
 import os
 import re
 import requests
-import xml.etree.ElementTree as ET
 from typing import List, Optional
-from concurrent.futures import ThreadPoolExecutor, as_completed
 from .base_scraper import BaseScraper, ScrapedProduct, ProductVariant
 
 try:
@@ -21,214 +18,97 @@ except ImportError:
 
 class ProzisScraper(BaseScraper):
     """
-    Custom Scraper for Prozis targeting Whey supplements strictly,
-    localized for Prozis France (fr/fr) with accurate Schema.org stock parsing.
+    Costs about 90 Firecrawl credits per run (5 per search, 5 per product).
     """
 
-    SITEMAP_GZ_URL = "https://www.prozis.com/fr/fr/sitemap_products.gz"
-    FALLBACK_SITEMAP_GZ_URL = "https://www.prozis.com/be/fr/sitemap_products.gz"
-    LOCAL_FALLBACK_PATH = os.path.join(
-        os.path.dirname(__file__), "..", "..", "sitemaps", "prozis_sitemap_products"
-    )
+    API_URL = "https://api.firecrawl.dev/v2/scrape"
+    STORE = "prozis.com"
+    QUERIES = ["Prozis whey protéine", "Prozis whey 900g"]
 
-    def __init__(self, max_products: int = 35):
+    # Cheaper offers are single-dose sachets, not worth the 5 credits
+    MIN_PRICE = 10
+
+    # Monday and Thursday: a daily run would exceed the 1,000 free credits of the month
+    DAYS = (0, 3)
+
+    def __init__(self):
         super().__init__(brand_name="Prozis", base_url="https://www.prozis.com/fr/fr")
-        self.max_products = max_products
+        self.api_key = os.getenv("FIRECRAWL_API_KEY")
 
-    def fetch_data(self) -> List[str]:
-        """
-        Downloads .gz sitemap into memory, decompresses, and parses XML URLs.
-        Applies strict Blacklist and Whey Whitelist filters.
-        Ensures all generated URLs target the French store (fr/fr).
-        """
-        headers = {
-            "User-Agent": (
-                "Mozilla/5.0 (Windows NT 10.0; Win64; x64) "
-                "AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36"
-            ),
-            "Accept": "text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8",
-            "Accept-Language": "fr-FR,fr;q=0.9,en-US;q=0.8,en;q=0.7"
-        }
+    def call(self, capability: str, **options) -> dict:
+        response = requests.post(
+            self.API_URL,
+            headers={"Authorization": f"Bearer {self.api_key}"},
+            json={"alexandria": {"provider": "firecrawl-shopping", "capability": capability, "options": options}},
+            timeout=90,
+        )
+        if response.status_code != 200:
+            raise RuntimeError(f"Firecrawl {capability} : HTTP {response.status_code} {response.text[:200]}")
+        result = response.json()["data"]["alexandria"][0]
+        if result.get("error"):
+            raise RuntimeError(f"Firecrawl {capability} : {result['error']}")
+        return result["data"]
 
-        xml_bytes = None
+    def fetch_data(self) -> List[dict]:
+        """Every offer made by prozis.com itself on the wheys found."""
+        tokens = {}
+        for query in self.QUERIES:
+            for result in self.call("products/search", query=query, country="fr", language="fr")["shopping_results"]:
+                sold_by_prozis = result["source"] == self.STORE or (
+                    result.get("multiple_sources") and "prozis" in result["title"].lower()
+                )
+                if sold_by_prozis and result["extracted_price"] >= self.MIN_PRICE and self.is_valid_whey_product(result["title"]):
+                    # Formats of one whey share the product id, not the price
+                    tokens.setdefault((result["product_id"], result["extracted_price"]), result["product_token"])
 
-        # 1. Try French sitemap .gz URL
-        for sitemap_url in [self.SITEMAP_GZ_URL, self.FALLBACK_SITEMAP_GZ_URL]:
-            try:
-                response = requests.get(sitemap_url, headers=headers, timeout=15)
-                if response.status_code == 200:
-                    xml_bytes = gzip.decompress(response.content)
-                    print(f"[{self.brand_name}] Downloaded and decompressed sitemap (.gz) in memory ({len(xml_bytes)} bytes).")
-                    break
-            except Exception as e:
-                print(f"[{self.brand_name}] Web download failed for {sitemap_url} ({e}).")
+        offers = {}
+        for token in tokens.values():
+            product = self.call("products/offers", product_token=token).get("product") or {}
+            for store in product.get("stores", []):
+                if store["name"] == self.STORE and store.get("link"):
+                    offers[store["link"]] = {**store, "image": next(iter(product.get("thumbnails", [])), None)}
+        if not offers:
+            raise RuntimeError("Aucune offre Prozis sur Google Shopping")
+        return list(offers.values())
 
-        # 2. Local fallback if in-memory download fails
-        if not xml_bytes and os.path.exists(self.LOCAL_FALLBACK_PATH):
-            try:
-                with open(self.LOCAL_FALLBACK_PATH, "rb") as f:
-                    xml_bytes = f.read()
-                print(f"[{self.brand_name}] Loaded local fallback sitemap file ({len(xml_bytes)} bytes).")
-            except Exception as ex:
-                print(f"[{self.brand_name}] Error loading local fallback: {ex}")
+    @staticmethod
+    def parse_price(text: Optional[str]) -> Optional[float]:
+        """'1 039,99 €' gives 1039.99."""
+        digits = re.sub(r"[^\d,]", "", text or "").replace(",", ".")
+        return float(digits) if digits else None
 
-        if not xml_bytes:
-            print(f"[{self.brand_name}] Error: No sitemap data available.")
-            return []
+    def parse_products(self, raw_items: List[dict]) -> List[ScrapedProduct]:
+        products = []
+        for offer in raw_items:
+            weight_kg = self.parse_weight_in_kg(offer["title"])
+            # Without a weight, a 30 g sachet cannot be told from a tub
+            if not weight_kg or weight_kg < self.MIN_WEIGHT_KG or not self.is_valid_whey_product(offer["title"]):
+                continue
 
-        # Parse XML & localize URLs for Prozis France (fr/fr)
-        urls = []
-        try:
-            root = ET.fromstring(xml_bytes)
-            ns = {"sm": "http://www.sitemaps.org/schemas/sitemap/0.9"}
-            for u in root.findall("sm:url", ns):
-                loc = u.find("sm:loc", ns)
-                if loc is not None and loc.text:
-                    link = loc.text.strip()
+            # "Zero Diet Whey 750 g" becomes "Zero Diet Whey - 750 g", the form the site groups formats by
+            title = re.sub(r"\s*-?\s*(\d+(?:[.,]\d+)?\s*k?g)$", r" - \1", offer["title"].strip(), flags=re.IGNORECASE)
+            price = offer["extracted_price"]
+            old_price = self.parse_price(offer.get("original_price"))
+            details = " ".join(offer.get("details_and_offers", [])).lower()
 
-                    # Force Prozis France locale URL
-                    link_fr = link.replace("/be/fr/", "/fr/fr/").replace("/pt/pt/", "/fr/fr/").replace("/es/es/", "/fr/fr/")
-                    if not link_fr.startswith("https://www.prozis.com/fr/fr/"):
-                        link_fr = link_fr.replace("https://www.prozis.com/", "https://www.prozis.com/fr/fr/")
-
-                    # Apply strict Whey validation & Blacklist on link slug
-                    if self.is_valid_whey_product(link_fr):
-                        urls.append(link_fr)
-        except Exception as err:
-            print(f"[{self.brand_name}] Error parsing XML sitemap: {err}")
-
-        # Limit count for pipeline performance
-        if self.max_products and len(urls) > self.max_products:
-            urls = urls[:self.max_products]
-
-        return urls
-
-    def _fetch_product_details(self, session: requests.Session, url: str) -> Optional[ScrapedProduct]:
-        """
-        Fetches single Prozis product page and extracts meta properties, promos, and accurate stock status.
-        """
-        try:
-            res = session.get(url, timeout=8)
-            if res.status_code != 200:
-                return None
-
-            html = res.text
-            
-            # Extract meta tags
-            raw_title_m = re.findall(r'<meta property="og:title" content="(.*?)"', html)
-            price_m = re.findall(r'<meta property="product:price:amount" content="(.*?)"', html)
-            img_m = re.findall(r'<meta property="og:image" content="(.*?)"', html)
-
-            if not raw_title_m:
-                return None
-
-            # Clean Title
-            raw_title = raw_title_m[0]
-            clean_title = raw_title.split("-")[0].strip() if "-" in raw_title else raw_title
-
-            # Validate Title against Whey & Blacklist
-            if not self.is_valid_whey_product(clean_title):
-                return None
-
-            # Parse Price
-            price = 0.0
-            if price_m:
-                try:
-                    price = float(price_m[0].replace(",", "."))
-                except ValueError:
-                    price = 0.0
-
-            # Extract Compare At Price (Strikethrough Promo Price)
-            compare_at_price = None
-            strikethrough = re.findall(r'class="[^"]*old-price[^"]*"[^>]*>(\d+[\.,]\d{2})', html)
-            if not strikethrough:
-                strikethrough = re.findall(r'<del[^>]*>(\d+[\.,]\d{2})', html)
-            if strikethrough:
-                try:
-                    parsed_cap = float(strikethrough[0].replace(",", "."))
-                    if parsed_cap > price:
-                        compare_at_price = parsed_cap
-                except ValueError:
-                    pass
-
-            image_url = img_m[0] if img_m else None
-
-            # Parse Weight
-            weight_kg = self.parse_weight_in_kg(raw_title)
-            if not weight_kg:
-                slug = url.split("/")[-1]
-                weight_kg = self.parse_weight_in_kg(slug.replace("-", " "))
-
-            # Enforce minimum weight threshold
-            if weight_kg and weight_kg < self.MIN_WEIGHT_KG:
-                return None
-
-            # Accurate Stock status via Schema.org microdata (InStock vs OutOfStock)
-            if "schema.org/OutOfStock" in html or "OutOfStock" in html:
-                available = False
-            elif "schema.org/InStock" in html or "InStock" in html:
-                available = True
-            else:
-                # Default to True if page loaded with HTTP 200 and no explicit out of stock indicator
-                available = True
-
-            price_per_kg = self.calculate_price_per_kg(price, weight_kg)
-            category = "whey"
-
-            variant = ProductVariant(
-                title=clean_title,
-                price=price,
-                compare_at_price=compare_at_price,
-                weight_kg=weight_kg,
-                price_per_kg=price_per_kg,
-                available=available,
-                url=url,
-            )
-
-            protein_metrics = extract_or_estimate_protein_metrics(
-                title=clean_title,
-                description=html,
-                brand=self.brand_name
-            )
-
-            return ScrapedProduct(
+            protein_metrics = extract_or_estimate_protein_metrics(title=title, brand=self.brand_name)
+            products.append(ScrapedProduct(
                 brand=self.brand_name,
-                title=clean_title,
-                url=url,
-                image_url=image_url,
-                category=category,
-                variants=[variant],
+                title=title,
+                url=offer["link"],
+                image_url=offer["image"],
+                variants=[ProductVariant(
+                    title=title,
+                    price=price,
+                    compare_at_price=old_price if old_price and old_price > price else None,
+                    weight_kg=weight_kg,
+                    price_per_kg=self.calculate_price_per_kg(price, weight_kg),
+                    available="non disponible" not in details and "rupture" not in details,
+                    url=offer["link"],
+                )],
                 protein_percentage=protein_metrics["protein_percentage"],
                 has_aminogram=protein_metrics["has_aminogram"],
                 leucine_per_100g=protein_metrics["leucine_per_100g"],
                 protein_score=protein_metrics["protein_score"],
-            )
-        except Exception as e:
-            return None
-
-    def parse_products(self, raw_items: List[str]) -> List[ScrapedProduct]:
-        """
-        Fetches individual Prozis product pages concurrently to extract metadata.
-        """
-        products = []
-        session = requests.Session()
-        session.headers.update({
-            "User-Agent": (
-                "Mozilla/5.0 (Windows NT 10.0; Win64; x64) "
-                "AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36"
-            ),
-            "Accept": "text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8",
-            "Accept-Language": "fr-FR,fr;q=0.9,en-US;q=0.8,en;q=0.7"
-        })
-
-        with ThreadPoolExecutor(max_workers=8) as executor:
-            future_to_url = {
-                executor.submit(self._fetch_product_details, session, url): url 
-                for url in raw_items
-            }
-            for future in as_completed(future_to_url):
-                prod = future.result()
-                if prod:
-                    products.append(prod)
-
+            ))
         return products

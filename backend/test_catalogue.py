@@ -1,7 +1,6 @@
 """Offline checks of the catalogue filter and net weights. Run: cd backend && python -m unittest"""
 
 import unittest
-from unittest.mock import Mock
 
 from core.protein_scorer import extract_or_estimate_protein_metrics
 from scrapers.base_scraper import BaseScraper
@@ -10,9 +9,10 @@ from scrapers.shopify_scraper import ShopifyScraper
 
 def item(title, variants, product_type="", tags=()):
     return {
-        "title": title, "handle": "x", "product_type": product_type, "tags": list(tags),
-        "body_html": "whey",
-        "variants": [{"id": i, "title": t, "price": p, "grams": g} for i, (t, p, g) in enumerate(variants, 1)],
+        "title": title, "handle": "x", "type": product_type, "tags": list(tags),
+        "variants": [
+            {"id": i, "title": t, "price": p, "weight": g, "available": True} for i, (t, p, g) in enumerate(variants, 1)
+        ],
     }
 
 
@@ -40,20 +40,16 @@ class CatalogueTest(unittest.TestCase):
     def test_net_weight_beats_shipping_weight(self):
         scraper = ShopifyScraper("X", "https://example.test")
         product, = scraper.parse_products([item("Clear Whey", [
-            ("Sachet de 500 g / Cookie", "39.90", 600), ("8 x 330ml", "16.73", 2746),
-            ("Pack de 12 canettes / Pomme", "32.90", 0), ("Fraise / 8 bouteilles", "20.90", 0),
+            ("Sachet de 500 g / Cookie", 3990, 600), ("8 x 330ml", 1673, 2746),
+            ("Pack de 12 canettes / Pomme", 3290, 0), ("Fraise / 8 bouteilles", 2090, 0),
         ])])
         self.assertEqual([(v.weight_kg, v.price_per_kg) for v in product.variants], [(0.5, 79.8)])
 
     def test_official_weight_when_titles_have_none(self):
-        scraper = ShopifyScraper("X", "https://example.test")
-        scraper.session = Mock()
-        scraper.session.get.return_value.json.return_value = {"variants": [
-            {"id": 1, "unit_price_measurement": {"quantity_value": "750.0", "quantity_unit": "g"}},
-        ]}
-        product, = scraper.parse_products([item("Whey Isolate", [("Chocolat", "44.90", 0), ("Vanille", "44.90", 900)])])
+        whey = item("Whey Isolate", [("Chocolat", 4490, 0), ("Vanille", 4490, 900)])
+        whey["variants"][0]["unit_price_measurement"] = {"quantity_value": "750.0", "quantity_unit": "g"}
+        product, = ShopifyScraper("X", "https://example.test").parse_products([whey])
         self.assertEqual([v.price_per_kg for v in product.variants], [59.87, None])
-        scraper.session.get.assert_called_once()
 
     def test_brand_does_not_change_protein_score(self):
         scores = {extract_or_estimate_protein_metrics("Whey", "bcaa", b)["protein_score"] for b in ("ESN", "Prozis", "X")}

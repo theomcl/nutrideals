@@ -28,6 +28,7 @@ jobs:
       - name: Run pipeline
         env:
           DATABASE_URL: ${{ secrets.DATABASE_URL }}
+          FIRECRAWL_API_KEY: ${{ secrets.FIRECRAWL_API_KEY }}
         run: |
           export PYTHONPATH=$PYTHONPATH:$(pwd)/backend
           python backend/pipeline.py

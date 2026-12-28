@@ -7,9 +7,10 @@ displays clean summary, and persists validated dataset into Supabase.
 import sys
 import time
 from collections import Counter
+from datetime import date
 from typing import List, Dict, Any
 from scrapers.base_scraper import ScrapedProduct
-from scrapers.shopify_scraper import ShopifyScraper, SHOPIFY_BRANDS
+from scrapers.shopify_scraper import ShopifyScraper, UcpScraper, SHOPIFY_BRANDS
 from scrapers.custom_scraper import ProzisScraper
 from core.database import init_db, SessionLocal, save_scraped_products
 
@@ -38,20 +39,27 @@ class NutriDealsPipeline:
         print("\n--- Phase 1: Scraping Shopify Stores (Whey powders only) ---")
         for brand in SHOPIFY_BRANDS:
             try:
-                scraper = ShopifyScraper(brand_name=brand["name"], base_url=brand["url"])
+                scraper_class = UcpScraper if brand.get("ucp") else ShopifyScraper
+                scraper = scraper_class(brand_name=brand["name"], base_url=brand["url"])
                 brand_products = scraper.scrape()
                 self.products.extend(brand_products)
             except Exception as e:
                 print(f"[{brand['name']}] Error running scraper: {e}")
 
-        # 2. Run Prozis Custom Scraper
-        print("\n--- Phase 2: Scraping Custom Stores (Prozis Whey powders) ---")
-        try:
-            prozis_scraper = ProzisScraper(max_products=25)
-            prozis_products = prozis_scraper.scrape()
-            self.products.extend(prozis_products)
-        except Exception as e:
-            print(f"[Prozis] Error running scraper: {e}")
+        # 2. Prozis, twice a week. Left out of `brands` on other days, so its products are not touched
+        print("\n--- Phase 2: Prozis (Google Shopping offers) ---")
+        brands = [brand["name"] for brand in SHOPIFY_BRANDS]
+        prozis_scraper = ProzisScraper()
+        if not prozis_scraper.api_key:
+            print("::warning::Prozis : FIRECRAWL_API_KEY absente, marque non collectée")
+        elif date.today().weekday() not in ProzisScraper.DAYS:
+            print("[Prozis] Collected on Mondays and Thursdays only.")
+        else:
+            brands.append("Prozis")
+            try:
+                self.products.extend(prozis_scraper.scrape())
+            except Exception as e:
+                print(f"[Prozis] Error running scraper: {e}")
 
         elapsed = time.time() - start_time
         print("\n" + "=" * 70)
@@ -62,7 +70,6 @@ class NutriDealsPipeline:
 
         # Brands that were already at zero raise no alert below, so say it on every run
         found = Counter(p.brand for p in self.products)
-        brands = [brand["name"] for brand in SHOPIFY_BRANDS] + ["Prozis"]
         for brand in brands:
             if not found[brand]:
                 print(f"::warning::{brand} : aucun produit collecté")
