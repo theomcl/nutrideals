@@ -85,6 +85,13 @@ class CollecteTest(unittest.TestCase):
         self.assertEqual([float(r.price) for r in rows if "A.test/1" in r.variant_url], [30.0, 25.0])
         self.assertEqual([float(r.price) for r in rows if "A.test/0" in r.variant_url], [30.0])  # product gone, history kept
 
+    def test_history_keeps_promotions_and_stock(self):
+        promo = product("B", 0)
+        promo.variants[0].compare_at_price, promo.variants[0].available = 40.0, False
+        self.save([product("A", n) for n in range(4)] + [promo])
+        rows = {r.variant_url[8]: (r.compare_at_price, r.available) for r in self.session.query(PriceHistoryDB)}
+        self.assertEqual(rows, {"A": (None, True), "B": (40, False)})
+
 
 
 def answer(content="", status=200):

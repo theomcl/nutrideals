@@ -97,7 +97,7 @@ class ProductVariantDB(Base):
 
 class PriceHistoryDB(Base):
     """
-    One price per variant and per day. Keyed by the variant URL, without foreign key,
+    Price, crossed-out price and stock per variant and per day. Keyed by the variant URL, without foreign key,
     so the history survives when a product leaves the catalogue and comes back.
     """
     __tablename__ = "price_history"
@@ -105,6 +105,8 @@ class PriceHistoryDB(Base):
     variant_url = Column(String, primary_key=True)
     day = Column(Date, primary_key=True)
     price = Column(Numeric(10, 2), nullable=False)
+    compare_at_price = Column(Numeric(10, 2), nullable=True)
+    available = Column(Boolean, nullable=True)  # NULL: day recorded before this column existed
 
 
 def init_db():
@@ -117,6 +119,8 @@ def init_db():
     with engine.connect() as conn:
         conn.execute(text("ALTER TABLE product_variants ADD COLUMN IF NOT EXISTS compare_at_price NUMERIC(10, 2);"))
         conn.execute(text("ALTER TABLE products ADD COLUMN IF NOT EXISTS quality JSONB;"))
+        conn.execute(text("ALTER TABLE price_history ADD COLUMN IF NOT EXISTS compare_at_price NUMERIC(10, 2);"))
+        conn.execute(text("ALTER TABLE price_history ADD COLUMN IF NOT EXISTS available BOOLEAN;"))
         # Supabase exposes every public table without RLS to the anonymous key
         conn.execute(text("ALTER TABLE price_history ENABLE ROW LEVEL SECURITY;"))
         conn.commit()
@@ -216,12 +220,17 @@ def save_scraped_products(session: Session, scraped_products: List[ScrapedProduc
                 session.delete(product)
 
         # A second run on the same day replaces the prices of the first one
-        prices = {v.url: v.price for sp in scraped_products for v in sp.variants if v.url and v.price > 0}
+        prices = {v.url: v for sp in scraped_products for v in sp.variants if v.url and v.price > 0}
         today = date.today()
         session.query(PriceHistoryDB).filter(
             PriceHistoryDB.day == today, PriceHistoryDB.variant_url.in_(prices)
         ).delete(synchronize_session=False)
-        session.add_all(PriceHistoryDB(variant_url=url, day=today, price=price) for url, price in prices.items())
+        session.add_all(
+            PriceHistoryDB(
+                variant_url=url, day=today, price=v.price, compare_at_price=v.compare_at_price, available=v.available
+            )
+            for url, v in prices.items()
+        )
 
         session.commit()
         print(f"[Database] Saved {len(scraped_products)} products and {len(prices)} prices of the day.")

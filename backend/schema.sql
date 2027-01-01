@@ -44,13 +44,17 @@ CREATE TABLE IF NOT EXISTS product_variants (
 ALTER TABLE product_variants ADD COLUMN IF NOT EXISTS compare_at_price NUMERIC(10, 2);
 ALTER TABLE products ADD COLUMN IF NOT EXISTS quality JSONB;
 
--- One price per variant and per day, kept when the product leaves the catalogue
+-- Price, crossed-out price and stock per variant and per day, kept when the product leaves the catalogue
 CREATE TABLE IF NOT EXISTS price_history (
     variant_url TEXT NOT NULL,
     day DATE NOT NULL,
     price NUMERIC(10, 2) NOT NULL,
+    compare_at_price NUMERIC(10, 2),
+    available BOOLEAN, -- NULL: day recorded before this column existed
     PRIMARY KEY (variant_url, day)
 );
+ALTER TABLE price_history ADD COLUMN IF NOT EXISTS compare_at_price NUMERIC(10, 2);
+ALTER TABLE price_history ADD COLUMN IF NOT EXISTS available BOOLEAN;
 -- Supabase exposes every public table without RLS to the anonymous key
 ALTER TABLE price_history ENABLE ROW LEVEL SECURITY;
 
