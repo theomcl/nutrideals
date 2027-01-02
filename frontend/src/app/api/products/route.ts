@@ -1,20 +1,13 @@
 import { NextResponse } from 'next/server';
-import { Pool } from 'pg';
+import { queryRows } from '../../../lib/db';
 
 // Without this, Next freezes the response at build time and prices never change
 export const dynamic = 'force-dynamic';
 
-const connectionString = process.env.DATABASE_URL;
-
 export async function GET() {
-  if (!connectionString) {
+  if (!process.env.DATABASE_URL) {
     return NextResponse.json({ success: false, error: 'DATABASE_URL is missing' }, { status: 500 });
   }
-
-  const pool = new Pool({
-    connectionString,
-    ssl: { rejectUnauthorized: false }
-  });
 
   try {
     const query = `
@@ -55,10 +48,10 @@ export async function GET() {
       ORDER BY p.min_price_per_kg ASC NULLS LAST
     `;
 
-    const result = await pool.query(query);
+    const rows = await queryRows(query);
 
     return NextResponse.json(
-      { success: true, count: result.rowCount, data: result.rows },
+      { success: true, count: rows.length, data: rows },
       // Prices change once a day: the host answers most visits without asking the database
       { headers: { 'Cache-Control': 'public, s-maxage=3600, stale-while-revalidate=86400' } }
     );
@@ -66,7 +59,5 @@ export async function GET() {
     // The details stay in the server log: they can name the database host and user
     console.error('[API Products Error]:', error);
     return NextResponse.json({ success: false, error: 'Catalogue indisponible' }, { status: 500 });
-  } finally {
-    await pool.end();
   }
 }

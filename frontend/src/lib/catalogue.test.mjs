@@ -1,7 +1,7 @@
 // Run: cd frontend && node --experimental-strip-types --test src/lib/catalogue.test.mjs
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { groupProducts, isPartial, pricePerProteinKg, scoreWord, sortFamilies, splitTitle } from './catalogue.ts';
+import { groupProducts, isPartial, pricePerProteinKg, promoSignal, scoreWord, sortFamilies, splitTitle } from './catalogue.ts';
 
 const product = (title, variants, score = 70) => ({
   brand: 'X', title, quality: score && { score, protein: { value: 80 } },
@@ -64,4 +64,21 @@ test('a score that leaves a criterion out says so', () => {
   assert.equal(isPartial({ points: { protein: [20, 40], composition: [30, 30], transparency: [6, 30] } }), false);
   assert.equal(isPartial({ points: { protein: [20, 40], composition: [10, 15], transparency: null } }), true);
   assert.deepEqual([80, 79, 50, 35, 34].map(scoreWord), ['Excellent', 'Très bon', 'Bon', 'Moyen', 'Faible']);
+});
+
+test('a promotion is judged on the 30 days before it', () => {
+  // [number of days, price] in a row, from 1 January
+  const history = (...runs) => runs.flatMap(([days, price]) => Array(days).fill(price))
+    .map((price, i) => ({ day: new Date(Date.UTC(2027, 0, 1 + i)).toISOString().slice(0, 10), price }));
+  for (const [runs, crossedOut, expected] of [
+    [[[40, 30]], null, undefined],
+    [[[40, 30]], 30, undefined],
+    [[[6, 30]], 40, { kind: 'unknown' }],
+    [[[40, 30]], 40, { kind: 'never' }],
+    [[[35, 40], [5, 30]], 40, { kind: 'real', lowest: 40 }],
+    [[[10, 40], [5, 30]], 40, { kind: 'unknown' }],
+    [[[10, 30], [5, 40], [5, 30]], 40, { kind: 'inflated', lowest: 30 }],
+    [[[10, 30], [35, 40], [5, 30]], 40, { kind: 'real', lowest: 40 }],
+    [[], 40, { kind: 'unknown' }],
+  ]) assert.deepEqual(promoSignal(history(...runs), 30, crossedOut), expected, JSON.stringify([runs, crossedOut]));
 });

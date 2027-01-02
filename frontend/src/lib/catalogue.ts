@@ -1,4 +1,4 @@
-import type { Product, ProductVariant, Quality } from './supabase';
+import type { PricePoint, Product, ProductVariant, Quality } from './supabase';
 
 export interface Offer extends ProductVariant {
   flavorLabel: string;
@@ -111,6 +111,35 @@ export const scoreWord = (score: number) =>
 /** True when a criterion could not be read, so that the score covers less than the 100 points. */
 export const isPartial = ({ points }: Quality) =>
   Object.values(points).reduce((total, criterion) => total + (criterion?.[1] ?? 0), 0) < 100;
+
+export const daysBetween = (from: string, to: string) => (Date.parse(to) - Date.parse(from)) / 86_400_000;
+
+// A few of the 30 days may be missing, when a shop could not be read
+const MIN_DAYS = 25;
+
+export type PromoSignal =
+  | { kind: 'unknown' }
+  /** The shop never asked its crossed-out price since our first read. */
+  | { kind: 'never' }
+  /** lowest is the lowest price of the 30 days before the promotion, which the law makes the reference. */
+  | { kind: 'inflated' | 'real'; lowest: number };
+
+/** Is the crossed-out price a price the shop really asked? undefined without a promotion. */
+export function promoSignal(history: PricePoint[], price: number, crossedOut?: number | null): PromoSignal | undefined {
+  if (!crossedOut || crossedOut <= price) return undefined;
+
+  // The promotion covers the last days in a row below the crossed-out price
+  const lastFull = history.findLastIndex((point) => point.price >= crossedOut);
+  if (lastFull < 0) return { kind: history.length >= MIN_DAYS ? 'never' : 'unknown' };
+
+  const start = (history[lastFull + 1] ?? history[lastFull]).day;
+  const before = history.slice(0, lastFull + 1).filter((point) => daysBetween(point.day, start) <= 30);
+  if (before.length === 0) return { kind: 'unknown' };
+  const lowest = Math.min(...before.map((point) => point.price));
+  // One lower price is proof enough, but its absence needs the whole period
+  if (lowest < crossedOut) return { kind: 'inflated', lowest };
+  return before.length >= MIN_DAYS ? { kind: 'real', lowest } : { kind: 'unknown' };
+}
 
 const euros = new Intl.NumberFormat('fr-FR', { style: 'currency', currency: 'EUR' });
 export const formatPrice = (price: number) => euros.format(price);

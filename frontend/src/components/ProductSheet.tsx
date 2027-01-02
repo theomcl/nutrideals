@@ -3,6 +3,7 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { ExternalLink, X } from 'lucide-react';
 import { FLAVOR_UNKNOWN, Family, formatPrice, formatWeight, pricePerProteinKg } from '../lib/catalogue';
+import { PriceHistory } from './PriceHistory';
 import { QualitySection } from './QualitySection';
 
 interface ProductSheetProps {
@@ -105,6 +106,8 @@ export const ProductSheet: React.FC<ProductSheetProps> = ({ family, ratedCount, 
             })}
           </div>
         </fieldset>
+
+        {best.url && <PriceHistory offer={best} />}
 
         <QualitySection family={family} ratedCount={ratedCount} />
 

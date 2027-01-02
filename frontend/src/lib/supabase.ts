@@ -41,3 +41,10 @@ export interface Product {
   updated_at?: string;
   product_variants?: ProductVariant[];
 }
+
+/** One row of price_history: a day without a successful read has no row. */
+export interface PricePoint {
+  /** YYYY-MM-DD */
+  day: string;
+  price: number;
+}
