@@ -1,6 +1,5 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
-import { Header } from '../../components/Header';
 
 export const metadata: Metadata = {
   title: 'Mentions légales, NutriDeals',
@@ -8,16 +7,15 @@ export const metadata: Metadata = {
 
 export default function LegalPage() {
   return (
-    <div className="min-h-screen flex flex-col">
-      <Header />
-      <main className="flex-1 max-w-2xl w-full mx-auto px-4 sm:px-6 py-6 space-y-6 text-sm leading-relaxed text-gray-300 [&_h3]:font-semibold [&_h3]:text-white [&_section]:space-y-2 [&_a]:underline [&_a:hover]:text-white">
+    <div className="flex flex-col">
+      <main id="contenu" className="flex-1 max-w-2xl w-full mx-auto px-4 sm:px-6 py-6 space-y-6 text-base leading-relaxed text-gray-300 [&_h2]:font-semibold [&_h2]:text-white [&_section]:space-y-2 [&_a]:underline [&_a:hover]:text-white">
         <div className="space-y-2">
-          <Link href="/">Retour au comparateur</Link>
-          <h2 className="text-2xl font-bold text-white">Mentions légales</h2>
+          <Link href="/" className="inline-flex min-h-11 items-center">Retour au comparateur</Link>
+          <h1 className="text-2xl font-bold text-white">Mentions légales</h1>
         </div>
 
         <section>
-          <h3>Éditeur</h3>
+          <h2>Éditeur</h2>
           <p>
             NutriDeals est un site personnel, édité à titre non professionnel par un particulier. Il ne vend rien, n&apos;affiche
             pas de publicité et ne touche aucune commission sur les achats. Comme le permet l&apos;article 1-1 de la loi
@@ -26,7 +24,7 @@ export default function LegalPage() {
         </section>
 
         <section>
-          <h3>Hébergeur</h3>
+          <h2>Hébergeur</h2>
           <p>
             Vercel Inc., 440 N Barranca Avenue #4133, Covina, CA 91723, États-Unis.{' '}
             <a href="https://vercel.com" target="_blank" rel="noopener noreferrer">vercel.com</a>
@@ -35,7 +33,7 @@ export default function LegalPage() {
         </section>
 
         <section>
-          <h3>Prix et informations</h3>
+          <h2>Prix et informations</h2>
           <p>
             Les prix, les stocks et les étiquettes sont relevés sur les sites des boutiques. Ils peuvent avoir changé depuis, ou
             contenir une erreur : seuls le prix affiché par la boutique et l&apos;étiquette du produit font foi. La note de qualité
@@ -45,7 +43,7 @@ export default function LegalPage() {
         </section>
 
         <section>
-          <h3>Marques et images</h3>
+          <h2>Marques et images</h2>
           <p>
             Les marques, les noms et les photos des produits appartiennent à leurs propriétaires. NutriDeals n&apos;est lié à aucune
             des boutiques comparées.
@@ -53,7 +51,7 @@ export default function LegalPage() {
         </section>
 
         <section>
-          <h3>Données personnelles</h3>
+          <h2>Données personnelles</h2>
           <p>
             Le site n&apos;a ni compte, ni formulaire, ni cookie, ni mesure d&apos;audience. Pour afficher les pages et les protéger,
             l&apos;hébergeur traite des données techniques, dont l&apos;adresse IP (voir sa{' '}

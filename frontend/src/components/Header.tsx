@@ -1,16 +1,20 @@
-import React from 'react';
-import { Dumbbell } from 'lucide-react';
+import React, { Suspense } from 'react';
+import Link from 'next/link';
+import { SearchField } from './SearchField';
 
 export const Header: React.FC = () => (
-  <header className="border-b border-line bg-panel">
-    <div className="max-w-5xl mx-auto px-4 sm:px-6 py-3 flex items-center gap-3">
-      <div className="w-9 h-9 rounded-lg bg-emerald-500 flex items-center justify-center flex-shrink-0">
-        <Dumbbell className="w-5 h-5 text-canvas" aria-hidden />
-      </div>
-      <div>
-        <h1 className="text-lg font-bold leading-tight text-white">NutriDeals</h1>
-        <p className="text-xs text-gray-400">Comparateur de whey, prix relevés chaque jour</p>
-      </div>
+  <header className="border-b border-line">
+    <div className="mx-auto flex h-16 max-w-7xl items-center justify-between gap-4 px-4 xl:px-8">
+      <Link href="/" className="flex min-h-11 items-center text-xl font-extrabold tracking-tight">
+        NutriDeals
+      </Link>
+      {/* Reads the address, which the pages built in advance do not know */}
+      <Suspense>
+        <SearchField />
+      </Suspense>
+      <Link href="/notation" className="hidden min-h-11 items-center hover:underline md:flex">
+        Comment on note
+      </Link>
     </div>
   </header>
 );

@@ -35,67 +35,67 @@ function transparencyDetail({ transparency }: Quality): string {
     .join(' ');
 }
 
-const Criterion: React.FC<{ name: string; points: [number, number] | null; detail: string }> = ({ name, points, detail }) => (
-  <li>
-    <p className="flex justify-between text-sm text-gray-200">
-      <span>{name}</span>
-      <span>{points ? `${formatNumber(points[0])} sur ${points[1]}` : 'Non jugé'}</span>
-    </p>
-    <div className="my-1 h-1.5 rounded-full bg-raised" aria-hidden>
-      {points && <div className="h-full rounded-full bg-emerald-500" style={{ width: `${(100 * points[0]) / points[1]}%` }} />}
-    </div>
-    <p className="text-xs text-gray-400">{detail}</p>
+const Criterion: React.FC<{ name: string; points: [number, number] | null }> = ({ name, points }) => (
+  <li className="grid grid-cols-[6.5rem_1fr_4rem] items-center gap-2 leading-7">
+    <span className="text-gray-300">{name}</span>
+    <span className="h-2 rounded-full bg-line" aria-hidden>
+      {points && <span className="block h-full rounded-full bg-gray-300" style={{ width: `${(100 * points[0]) / points[1]}%` }} />}
+    </span>
+    <span className="text-right tabular-nums">{points ? `${formatNumber(points[0])}/${points[1]}` : 'Non jugé'}</span>
   </li>
+);
+
+const howLink = (
+  <Link href="/notation" className="inline-flex min-h-11 items-center underline hover:text-white">
+    Comment on note
+  </Link>
 );
 
 export const QualitySection: React.FC<{ family: Family; ratedCount: number }> = ({ family, ratedCount }) => {
   const { quality, rank } = family;
-  const howLink = (
-    <Link href="/notation" className="underline hover:text-white">
-      Comment on note
-    </Link>
-  );
 
   if (!quality) {
     return (
-      <section className="rounded-lg bg-canvas p-3">
-        <h3 className="flex justify-between text-sm font-semibold text-gray-200 mb-1">
-          <span>Qualité</span>
-          <span>Non noté</span>
-        </h3>
-        <p className="text-xs text-gray-400">
-          Nous n&apos;avons pas trouvé l&apos;étiquette de cette whey sous une forme lisible. Cela ne dit rien de sa qualité. {howLink}
-        </p>
+      <section className="bg-panel p-4 text-sm text-gray-300">
+        <h2 className="mb-1 text-base font-bold text-gray-100">Qualité non notée</h2>
+        <p>Nous n&apos;avons pas trouvé l&apos;étiquette de cette whey sous une forme lisible. Cela ne dit rien de sa qualité.</p>
+        {howLink}
       </section>
     );
   }
 
+  const { sweeteners, transparency } = quality;
   return (
-    <section className="rounded-lg bg-canvas p-3 space-y-3">
-      <div>
-        <h3 className="flex justify-between text-sm font-semibold text-gray-200">
-          <span>Qualité</span>
-          <span>
-            {quality.score}/100, {scoreWord(quality.score).toLowerCase()}
-          </span>
-        </h3>
-        <p className="text-xs text-gray-400">
-          {rank === 1 ? '1re' : `${rank}e`} sur {ratedCount} whey notées. {quality.facts_read} données sur 7
-          {isPartial(quality) && ', note partielle'}.
-        </p>
-      </div>
-
-      <ul className="space-y-3">
-        <Criterion name="Protéines" points={quality.points.protein} detail={proteinDetail(quality)} />
-        <Criterion name="Composition" points={quality.points.composition} detail={compositionDetail(quality)} />
-        <Criterion name="Transparence" points={quality.points.transparency} detail={transparencyDetail(quality)} />
-      </ul>
-
-      <p className="text-xs text-gray-400">
-        Édulcorants (hors note) :{' '}
-        {quality.sweeteners === null ? 'non trouvés' : quality.sweeteners.length ? quality.sweeteners.join(', ') : 'aucun'}.
-        {' '}Étiquette lue sur le site de la boutique le {new Date(quality.read_on).toLocaleDateString('fr-FR')}. {howLink}
+    <section className="bg-panel p-4 text-sm text-gray-300">
+      <h2 className="text-base font-bold text-gray-100">
+        Pourquoi {quality.score}/100, {scoreWord(quality.score).toLowerCase()}
+      </h2>
+      <p className="mb-2">
+        {rank === 1 ? '1re' : `${rank}e`} note sur {ratedCount}
+        {isPartial(quality) && ', note partielle'}
       </p>
+      <ul>
+        <Criterion name="Protéines" points={quality.points.protein} />
+        <Criterion name="Composition" points={quality.points.composition} />
+        <Criterion name="Transparence" points={quality.points.transparency} />
+      </ul>
+      <p className="mt-2">
+        {transparency.lab_tests ? 'Analyses de laboratoire publiées.' : 'Analyses de laboratoire non trouvées.'} Édulcorants :{' '}
+        {sweeteners === null ? 'non trouvés' : sweeteners.length ? sweeteners.join(', ') : 'aucun'}.
+      </p>
+      <details className="mt-1">
+        <summary className="flex min-h-11 cursor-pointer items-center underline hover:text-white">Le détail de la note</summary>
+        <dl className="space-y-2 [&_dt]:font-semibold [&_dt]:text-gray-100">
+          <div><dt>Protéines</dt><dd>{proteinDetail(quality)}</dd></div>
+          <div><dt>Composition</dt><dd>{compositionDetail(quality)}</dd></div>
+          <div><dt>Transparence</dt><dd>{transparencyDetail(quality)}</dd></div>
+        </dl>
+        <p className="mt-2">
+          {quality.facts_read} données trouvées sur 7. Étiquette lue sur le site de la boutique le{' '}
+          {new Date(quality.read_on).toLocaleDateString('fr-FR')}. Les édulcorants ne changent pas la note.
+        </p>
+        {howLink}
+      </details>
     </section>
   );
 };

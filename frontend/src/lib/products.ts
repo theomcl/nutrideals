@@ -1,0 +1,47 @@
+import { unstable_cache } from 'next/cache';
+import { queryRows } from './db';
+import type { Product } from './supabase';
+
+/** Prices change once a day: most visits are answered without asking the database. */
+export const readProducts = unstable_cache(
+  async (): Promise<Product[]> =>
+    queryRows(`
+    SELECT
+      p.id,
+      p.brand,
+      p.title,
+      p.url,
+      p.image_url,
+      p.category,
+      p.min_price::float as min_price,
+      p.min_price_per_kg::float as min_price_per_kg,
+      p.quality,
+      p.created_at,
+      p.updated_at,
+      COALESCE(
+        json_agg(
+          json_build_object(
+            'id', v.id,
+            'product_id', v.product_id,
+            'variant_external_id', v.variant_external_id,
+            'title', v.title,
+            'flavor', v.flavor,
+            'price', v.price::float,
+            'compare_at_price', v.compare_at_price::float,
+            'weight_kg', v.weight_kg::float,
+            'price_per_kg', v.price_per_kg::float,
+            'sku', v.sku,
+            'available', v.available,
+            'url', v.url
+          )
+        ) FILTER (WHERE v.id IS NOT NULL), '[]'
+      ) as product_variants
+    FROM products p
+    LEFT JOIN product_variants v ON p.id = v.product_id
+    WHERE p.category = 'whey'
+    GROUP BY p.id
+    ORDER BY p.min_price_per_kg ASC NULLS LAST
+    `),
+  ['products'],
+  { revalidate: 3600 }
+);

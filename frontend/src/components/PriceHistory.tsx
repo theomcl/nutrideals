@@ -10,13 +10,13 @@ const formatDay = (day: string) => date.format(new Date(day));
 
 const Note: React.FC<{ tone: 'good' | 'warning' | 'neutral'; title: string; detail: string }> = ({ tone, title, detail }) => {
   const Icon = { good: CircleCheck, warning: TriangleAlert, neutral: Clock }[tone];
-  const color = { good: 'text-emerald-400', warning: 'text-amber-400', neutral: 'text-gray-400' }[tone];
+  const color = { good: 'text-gray-100', warning: 'text-amber-400', neutral: 'text-gray-400' }[tone];
   return (
     <div className="mb-3 flex gap-2.5 rounded-lg border border-line px-3 py-2.5">
       <Icon className={`mt-0.5 w-4 h-4 flex-shrink-0 ${color}`} aria-hidden />
       <p className="text-sm text-gray-200">
         {title}
-        <span className="block text-xs text-gray-400">{detail}</span>
+        <span className="block text-sm text-gray-400">{detail}</span>
       </p>
     </div>
   );
@@ -95,22 +95,22 @@ const Chart: React.FC<{ history: PricePoint[]; crossedOut?: number }> = ({ histo
       >
         {ticks.map((tick) => (
           <div key={tick} className="absolute inset-x-0 border-t border-line/60" style={{ top: `${y(tick)}%` }}>
-            <span className="absolute right-full mr-2 -translate-y-1/2 whitespace-nowrap text-xs text-gray-400">{formatPrice(tick)}</span>
+            <span className="absolute right-full mr-2 -translate-y-1/2 whitespace-nowrap text-sm text-gray-400">{formatPrice(tick)}</span>
           </div>
         ))}
         {crossedOut && (
           <div className="absolute inset-x-0 border-t border-dashed border-gray-400" style={{ top: `${y(crossedOut)}%` }}>
-            <span className="absolute bottom-1 left-0 whitespace-nowrap text-xs text-gray-300">Prix barré {formatPrice(crossedOut)}</span>
+            <span className="absolute bottom-1 left-0 whitespace-nowrap text-sm text-gray-300">Prix barré {formatPrice(crossedOut)}</span>
           </div>
         )}
         <svg viewBox="0 0 100 100" preserveAspectRatio="none" className="absolute inset-0 h-full w-full overflow-visible" aria-hidden>
-          <path d={path} fill="none" strokeWidth={2} strokeLinejoin="round" vectorEffect="non-scaling-stroke" className="stroke-emerald-500" />
+          <path d={path} fill="none" strokeWidth={2} strokeLinejoin="round" vectorEffect="non-scaling-stroke" className="stroke-gray-100" />
         </svg>
         {hovered !== undefined && (
           <>
             <div className="absolute inset-y-0 border-l border-gray-400" style={{ left: `${x(active.day)}%` }} />
             <p
-              className="absolute bottom-full mb-2 whitespace-nowrap rounded-md bg-raised px-2 py-1 text-xs text-gray-300"
+              className="absolute bottom-full mb-2 whitespace-nowrap rounded-md bg-raised px-2 py-1 text-sm text-gray-300"
               style={{ left: `${x(active.day)}%`, transform: `translateX(-${x(active.day)}%)` }}
             >
               <strong className="text-white">{formatPrice(active.price)}</strong> le {formatDay(active.day)}
@@ -118,7 +118,7 @@ const Chart: React.FC<{ history: PricePoint[]; crossedOut?: number }> = ({ histo
           </>
         )}
         <div
-          className="absolute h-2.5 w-2.5 -translate-x-1/2 -translate-y-1/2 rounded-full bg-emerald-500 ring-2 ring-panel"
+          className="absolute h-2.5 w-2.5 -translate-x-1/2 -translate-y-1/2 rounded-full bg-gray-100 ring-2 ring-panel"
           style={{ left: `${x(active.day)}%`, top: `${y(active.price)}%` }}
         />
         {/* Invisible slider: arrow keys, touch and screen readers come with it */}
@@ -141,7 +141,7 @@ const Chart: React.FC<{ history: PricePoint[]; crossedOut?: number }> = ({ histo
         />
         <div className="pointer-events-none absolute -inset-1 rounded peer-focus-visible:ring-2 peer-focus-visible:ring-emerald-400" />
       </div>
-      <p className="mt-2 flex justify-between text-xs text-gray-400">
+      <p className="mt-2 flex justify-between text-sm text-gray-400">
         <span>{formatDay(start)}</span>
         <span>{formatDay(end)}</span>
       </p>
@@ -150,7 +150,7 @@ const Chart: React.FC<{ history: PricePoint[]; crossedOut?: number }> = ({ histo
 };
 
 /** Price of one offer since our first read, and what it says of the shop's promotion. */
-export const PriceHistory: React.FC<{ offer: Offer }> = ({ offer }) => {
+export const PriceHistory: React.FC<{ offer: Pick<Offer, 'url' | 'price' | 'compare_at_price'> }> = ({ offer }) => {
   const [history, setHistory] = useState<PricePoint[]>();
   const [failed, setFailed] = useState(false);
   const { url, price, compare_at_price: crossedOut } = offer;
@@ -170,7 +170,7 @@ export const PriceHistory: React.FC<{ offer: Offer }> = ({ offer }) => {
 
   return (
     <section>
-      <h3 className="text-sm font-semibold text-gray-200 mb-2">Évolution du prix</h3>
+      <h2 className="mb-2 font-bold text-gray-100">Évolution du prix</h2>
       {failed && <p className="text-sm text-gray-400">Historique indisponible pour le moment.</p>}
       {!failed && !history && <p className="text-sm text-gray-400">Chargement…</p>}
       {history && <PromoNote history={history} price={price} crossedOut={crossedOut} />}
@@ -185,7 +185,7 @@ export const PriceHistory: React.FC<{ offer: Offer }> = ({ offer }) => {
       {history && changes.length > 1 && (
         <>
           <Chart history={history} crossedOut={crossedOut && crossedOut > price ? crossedOut : undefined} />
-          <details className="mt-2 text-xs text-gray-400">
+          <details className="mt-2 text-sm text-gray-400">
             <summary className="cursor-pointer py-1 hover:text-white">Voir les changements de prix</summary>
             <ul className="mt-1 space-y-1">
               {[...changes].reverse().map((point) => (

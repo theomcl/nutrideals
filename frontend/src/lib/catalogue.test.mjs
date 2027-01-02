@@ -1,7 +1,9 @@
 // Run: cd frontend && node --experimental-strip-types --test src/lib/catalogue.test.mjs
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { groupProducts, isPartial, pricePerProteinKg, promoSignal, scoreWord, sortFamilies, splitTitle } from './catalogue.ts';
+import {
+  filterFamilies, groupProducts, isPartial, parseFilters, priceDate, pricePerProteinKg, promoSignal, scoreWord, sortFamilies, splitTitle, toQuery,
+} from './catalogue.ts';
 
 const product = (title, variants, score = 70) => ({
   brand: 'X', title, quality: score && { score, protein: { value: 80 } },
@@ -48,6 +50,47 @@ test('sold-out wheys come last in every sort', () => {
   assert.deepEqual(sortFamilies(families, 'price').map((f) => f.name), ['Unrated', 'Cheap', 'Good', 'Sold out']);
   assert.deepEqual(sortFamilies(families, 'score').map((f) => f.name), ['Good', 'Cheap', 'Unrated', 'Sold out']);
   assert.deepEqual(sortFamilies(families, 'value').map((f) => f.name), ['Cheap', 'Good', 'Unrated', 'Sold out']);
+});
+
+test('the default order is the price of protein, unknown rates after the others', () => {
+  const rated = (title, price, rate, available) => {
+    const page = product(title, [['a', 1, price, available]]);
+    return { ...page, quality: rate && { score: 50, protein: { value: rate } } };
+  };
+  const families = groupProducts([
+    rated('Cheap powder', 40, 50), rated('Rich', 60, 90), rated('Unrated', 10, null), rated('Sold out', 5, 90, false),
+  ]);
+  assert.deepEqual(sortFamilies(families, 'protein').map((f) => [f.name, f.priceRank]), [
+    ['Rich', 1], ['Cheap powder', 2], ['Unrated', undefined], ['Sold out', undefined],
+  ]);
+  assert.deepEqual(families.map((f) => f.key), ['x-cheap-powder', 'x-rich', 'x-unrated', 'x-sold-out']);
+});
+
+test('filters survive a trip through the address', () => {
+  for (const query of ['', '?tri=score&marque=BioTech+USA&q=caf%C3%A9&sans-edulcorant=1&proteines=80']) {
+    assert.equal(toQuery(parseFilters(new URLSearchParams(query))), query);
+  }
+  assert.equal(parseFilters(new URLSearchParams('tri=nonsense')).sort, 'protein');
+});
+
+test('the search reads every word, accents and English flavours aside', () => {
+  const families = groupProducts([
+    product('100% Real Whey', [['Vanilla', 1, 40]]), product('Crème', [['Vanille', 1, 41]]), product('Hidden', [[null, 1, 42]]),
+  ]);
+  const search = (q) => {
+    const { shown, unread } = filterFamilies(families, parseFilters(new URLSearchParams({ q })));
+    return [shown.map((f) => f.name), unread];
+  };
+  assert.deepEqual(search('x real'), [['100% Real Whey'], 0]);
+  assert.deepEqual(search('creme'), [['Crème'], 0]);
+  assert.deepEqual(search('whey vanille'), [['100% Real Whey', 'Crème'], 1]);
+  assert.deepEqual(search('whey'), [['100% Real Whey', 'Crème', 'Hidden'], 0]);
+});
+
+test('a price that missed a night is called old', () => {
+  const offer = { product: { updated_at: '2026-12-28T05:00:00Z' } };
+  assert.deepEqual(priceDate(offer, Date.parse('2026-12-29T07:00:00Z')), { label: '28/12', old: false });
+  assert.deepEqual(priceDate(offer, Date.parse('2027-01-02T07:00:00Z')), { label: '28/12', old: true });
 });
 
 test('one score per recipe, ranked among the rated wheys only', () => {

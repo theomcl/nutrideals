@@ -4,10 +4,9 @@
 
 html {
   color-scheme: dark;
-  scrollbar-gutter: stable;
 }
 
-/* No scrolling behind an open product sheet */
-html:has(dialog[open]) {
-  overflow: hidden;
+:focus-visible {
+  outline: 2px solid #34d399;
+  outline-offset: 2px;
 }

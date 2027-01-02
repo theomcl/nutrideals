@@ -1,105 +1,126 @@
 import React from 'react';
-import { ExternalLink } from 'lucide-react';
-import { FLAVOR_UNKNOWN, Family, formatPrice, formatWeight, pricePerProteinKg, scoreWord } from '../lib/catalogue';
+import Link from 'next/link';
+import { Family, Filters, formatPrice, formatWeight, priceDate, pricePerProteinKg, reason, scoreWord, thumbnail, toQuery } from '../lib/catalogue';
 
 interface ProductListProps {
   families: Family[];
-  onSelect: (family: Family) => void;
+  filters: Filters;
+  /** The whey shown beside the list on a wide screen. */
+  openKey?: string;
+  /** False when that whey was not chosen, only shown first. */
+  chosen: boolean;
 }
 
-const plural = (count: number, word: string) => `${count} ${word}${count > 1 ? 's' : ''}`;
+const COLUMNS = 'xl:grid-cols-[1.5rem_4rem_minmax(0,1fr)_6.5rem_6rem_8rem] xl:gap-x-4 xl:px-8';
 
-export const ProductList: React.FC<ProductListProps> = ({ families, onSelect }) => (
-  <ul className="rounded-xl border border-line bg-panel divide-y divide-line">
-    {families.map((family) => {
-      const { best, offers, quality } = family;
-      const proteinPrice = pricePerProteinKg(best, quality);
-      const buyable = offers.filter((offer) => offer.available);
-      const formats = new Set(buyable.map((offer) => offer.weight_kg)).size;
-      const flavors = new Set(buyable.map((offer) => offer.flavorLabel));
+const Row: React.FC<{ family: Family; position: number; filters: Filters; open: boolean; chosen: boolean }> = ({
+  family,
+  position,
+  filters,
+  open,
+  chosen,
+}) => {
+  const { best, quality } = family;
+  const powder = filters.sort === 'price';
+  const price = powder ? best.price_per_kg : pricePerProteinKg(best, quality);
+  const date = priceDate(best);
+  const why = quality && reason(quality);
 
-      return (
-        <li
-          key={family.key}
-          className="relative grid grid-cols-[3rem_1fr_auto] sm:grid-cols-[3.5rem_1fr_7rem_11rem_auto] items-center gap-x-3 sm:gap-x-5 px-3 sm:px-5 py-3 hover:bg-raised transition-colors first:rounded-t-xl last:rounded-b-xl"
+  return (
+    <li
+      id={family.key}
+      className={`relative grid grid-cols-[5.5rem_minmax(0,1fr)] gap-x-3 px-4 py-3 text-sm text-gray-400 hover:bg-panel xl:items-center ${COLUMNS} ${
+        open ? 'xl:bg-panel xl:shadow-[inset_4px_0_0_#34d399]' : ''
+      }`}
+    >
+      <span className="absolute left-4 top-3 z-[1] flex h-6 min-w-6 items-center justify-center rounded-br-lg rounded-tl-lg bg-canvas px-1 font-bold text-gray-100 xl:static xl:bg-transparent xl:text-base">
+        {position}
+      </span>
+      {best.product.image_url ? (
+        // eslint-disable-next-line @next/next/no-img-element
+        <img
+          src={thumbnail(best.product.image_url, 240)}
+          alt=""
+          loading="lazy"
+          width={88}
+          height={88}
+          className={`row-span-4 h-[5.5rem] w-[5.5rem] rounded-lg bg-gray-100 object-contain p-1 xl:row-span-1 xl:h-16 xl:w-16 ${best.available ? '' : 'opacity-50 grayscale'}`}
+        />
+      ) : (
+        <span className="row-span-4 h-[5.5rem] w-[5.5rem] rounded-lg bg-gray-100 xl:row-span-1 xl:h-16 xl:w-16" />
+      )}
+
+      <div>
+        {/* The pseudo-element stretches the link over the whole row */}
+        <Link
+          href={`/whey/${family.key}${toQuery(filters)}`}
+          prefetch={false}
+          aria-current={open && chosen ? 'true' : undefined}
+          className="block text-base font-semibold leading-snug text-gray-100 after:absolute after:inset-0"
         >
-          {best.product.image_url ? (
-            // eslint-disable-next-line @next/next/no-img-element
-            <img
-              src={best.product.image_url}
-              alt=""
-              loading="lazy"
-              className={`w-12 h-12 sm:w-14 sm:h-14 object-contain rounded-lg bg-canvas p-1 ${best.available ? '' : 'opacity-50 grayscale'}`}
-            />
-          ) : (
-            <div className="w-12 h-12 sm:w-14 sm:h-14 rounded-lg bg-canvas" />
-          )}
+          {family.name}
+        </Link>
+        <p className="hidden xl:block">
+          {family.brand}
+          {why && <span className="text-gray-300"> · {why}</span>}
+        </p>
+      </div>
 
-          <div className="min-w-0">
-            <p className="text-xs text-gray-400">{family.brand}</p>
-            {/* The pseudo-element stretches the button over the whole row */}
-            <button
-              onClick={() => onSelect(family)}
-              className="block text-left font-semibold leading-snug text-gray-100 after:absolute after:inset-0 after:rounded-xl focus:outline-none focus-visible:after:ring-2 focus-visible:after:ring-emerald-400"
-            >
-              {family.name}
-            </button>
-            <p className="text-xs text-gray-400">
-              {!best.available ? (
-                'En rupture de stock'
-              ) : flavors.has(FLAVOR_UNKNOWN) ? (
-                <>
-                  <span className="hidden sm:inline">{plural(formats, 'format')} en stock</span>
-                  <span className="sm:hidden">En stock</span>
-                </>
-              ) : (
-                <>
-                  <span className="hidden sm:inline">{plural(formats, 'format')}, </span>
-                  {plural(flavors.size, 'goût')} en stock
-                </>
-              )}
-              <span className="block sm:hidden">
-                {quality ? `${scoreWord(quality.score)}, ${quality.score}/100` : 'Qualité non notée'}
-              </span>
-            </p>
-          </div>
+      <p className="xl:order-last xl:text-right">
+        {price ? (
+          <>
+            <span className={`text-xl font-extrabold ${best.available ? 'text-gray-100' : ''}`}>{formatPrice(price)}</span>
+            <span className="xl:hidden"> le kilo de {powder ? 'poudre' : 'protéines'}</span>
+          </>
+        ) : (
+          <span className="text-gray-300">{best.price_per_kg ? 'Taux de protéines non trouvé' : 'Poids du paquet non précisé'}</span>
+        )}
+        {!best.available ? (
+          <span className="block text-amber-400">En rupture de stock</span>
+        ) : (
+          date && <span className={`block ${date.old ? 'text-amber-400' : ''}`}>Prix du {date.label}</span>
+        )}
+      </p>
 
-          <p className="hidden sm:block text-center text-sm text-gray-300">
-            {quality ? (
-              <>
-                <span className="text-lg font-bold text-white">{quality.score}</span>/100
-                <span className="block text-xs">{scoreWord(quality.score)}</span>
-                <span className="block text-xs text-gray-400">{quality.facts_read} données sur 7</span>
-              </>
-            ) : (
-              'Non noté'
-            )}
-          </p>
+      <p className="xl:order-4">
+        <span className="xl:hidden">{family.brand} · </span>
+        <span className="xl:block xl:text-base xl:text-gray-100">{formatPrice(best.price)}</span>{' '}
+        {best.weight_kg && (
+          <>
+            <span className="xl:hidden">les </span>
+            {formatWeight(best.weight_kg)}
+          </>
+        )}
+      </p>
 
-          <p className="text-right whitespace-nowrap">
-            <span className={`block text-base sm:text-lg font-bold ${best.available ? 'text-emerald-400' : 'text-gray-400'}`}>
-              {best.price_per_kg ? `${formatPrice(best.price_per_kg)}/kg` : 'Prix/kg inconnu'}
-            </span>
-            <span className="block text-xs text-gray-400">
-              {formatWeight(best.weight_kg)} à {formatPrice(best.price)}
-            </span>
-            {proteinPrice && (
-              <span className="hidden sm:block text-xs text-gray-400">{formatPrice(proteinPrice)}/kg de protéines</span>
-            )}
-          </p>
+      <p className="text-gray-300">
+        {quality ? (
+          <>
+            <strong className="text-gray-100">
+              {quality.score}/100 <span className="xl:block xl:font-normal xl:text-gray-400">{scoreWord(quality.score)}</span>
+            </strong>
+            <span className="xl:hidden"> · {why}</span>
+          </>
+        ) : (
+          'Non noté'
+        )}
+      </p>
+    </li>
+  );
+};
 
-          <a
-            href={best.url || best.product.url}
-            target="_blank"
-            rel="noopener noreferrer"
-            aria-label={`Voir l'offre ${family.name} (nouvel onglet)`}
-            className="relative hidden sm:inline-flex items-center gap-1.5 rounded-lg border border-line px-3 py-2 text-sm text-gray-200 hover:border-emerald-500 hover:text-white transition-colors"
-          >
-            Voir l&apos;offre
-            <ExternalLink className="w-3.5 h-3.5" aria-hidden />
-          </a>
-        </li>
-      );
-    })}
-  </ul>
+export const ProductList: React.FC<ProductListProps> = ({ families, filters, openKey, chosen }) => (
+  <>
+    <div aria-hidden className={`hidden border-b border-line py-2 text-sm text-gray-400 xl:grid ${COLUMNS}`}>
+      <span className="col-start-3">Whey</span>
+      <span>Note</span>
+      <span>Paquet</span>
+      <span className="text-right">{filters.sort === 'price' ? '€/kg de poudre' : '€/kg de protéines'}</span>
+    </div>
+    <ol className="divide-y divide-line border-b border-line">
+      {families.map((family, index) => (
+        <Row key={family.key} family={family} position={index + 1} filters={filters} open={family.key === openKey} chosen={chosen} />
+      ))}
+    </ol>
+  </>
 );
